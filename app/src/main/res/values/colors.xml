@@ -1,0 +1,7 @@
+<resources>
+    <color name="purple_primary">#6750A4</color>
+    <color name="teal_secondary">#03DAC5</color>
+    <color name="canvas_background">#FFFFFF</color>
+    <color name="ui_chrome_border">#FFB800</color>
+    <color name="dock_background">#FFF5D6</color>
+</resources>

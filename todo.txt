@@ -1,0 +1,7 @@
+[x] indexing - Image index badges & direct Prev/Next canvas navigation without returning home
+[x] animation - In-canvas interactive sparkle particle system, bouncing mascots, celebratory animations
+[x] Storage constrain - Sub-30MB total footprint (< 1GB budget) & low-RAM bounded Undo buffer with bitmap recycling
+[x] clickable reference - lock tools - Tap-to-zoom enlarged reference modal with full tool and canvas touch lock
+[x] brush types - Pencil, Crayon, Pen, Brush, Sparkle, Eraser, Bucket Fill with 4 size selectors and distinctive icons
+[x] custom canva and colouring - Custom canvas with paper themes (Blank White, Math Grid, Dot Grid, Blackboard, Sketchpad)
+[x] doodle or scribblepad - Freehand creativity and scribblepad mode with interactive drawing feedback

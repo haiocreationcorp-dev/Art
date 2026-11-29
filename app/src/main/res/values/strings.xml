@@ -1,16 +1,3 @@
 <resources>
     <string name="app_name">TinyPalette</string>
-    <string name="title_reference">Reference</string>
-    <string name="title_tools">Tools</string>
-    <string name="title_colors">Colors</string>
-    <string name="title_brush_size">Brush Size</string>
-    <string name="btn_undo">Undo</string>
-    <string name="btn_redo">Redo</string>
-    <string name="btn_clear">Clear</string>
-    <string name="btn_save">Save</string>
-    <string name="btn_home">Home</string>
-    <string name="btn_kiosk_lock">Lock App</string>
-    <string name="btn_kiosk_unlock">Unlock App</string>
-    <string name="stage_completed">Great Job! 🎨</string>
-    <string name="stage_stars_earned">You earned %1$d stars!</string>
 </resources>

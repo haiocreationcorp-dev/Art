@@ -2,20 +2,12 @@ package com.tinypalette.app.data.model
 
 import com.tinypalette.app.core.theme.WorldType
 
+/** One colouring picture. [palette] are the colours used for the reference sample (ARGB ints). */
 data class Level(
     val id: Int,
-    val worldType: WorldType,
-    val stageNumber: Int,
+    val world: WorldType,
+    val stage: Int,
     val title: String,
     val templateId: String,
-    val funFact: String,
-    val referenceColorPalette: List<Long>,
-    val starsEarned: Int = 0,
-    val isUnlocked: Boolean = true
-)
-
-data class UserProgress(
-    val totalStars: Int = 0,
-    val completedLevels: Set<Int> = emptySet(),
-    val unlockedWorlds: Set<WorldType> = setOf(WorldType.SAFARI_EXPLORER)
+    val palette: List<Int>
 )

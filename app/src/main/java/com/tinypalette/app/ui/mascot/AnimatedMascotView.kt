@@ -1,166 +1,251 @@
 package com.tinypalette.app.ui.mascot
 
-import androidx.compose.animation.core.*
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.tinypalette.app.ui.fx.rememberClock
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlin.math.PI
+import kotlin.math.cos
+import kotlin.math.sin
+import kotlin.random.Random
 
 /**
- * Top-left Smiling Sun & Rainbow Mascot
+ * Shared, hoisted mood for the mascots. The studio sets [look] while the child paints, and calls
+ * [cheer] on fills / completion; mascots animate in response.
  */
+class MascotState {
+    /** Where the child is touching, normalised -1..1 around the screen centre (or null when idle). */
+    var lookX by mutableFloatStateOf(0f)
+    var lookY by mutableFloatStateOf(0f)
+    var painting by mutableFloatStateOf(0f)
+    internal var cheerTick by mutableFloatStateOf(0f)
+
+    fun look(nx: Float, ny: Float) { lookX = nx.coerceIn(-1f, 1f); lookY = ny.coerceIn(-1f, 1f); painting = 1f }
+    fun rest() { painting = 0f; lookX = 0f; lookY = 0f }
+    fun cheer() { cheerTick += 1f }
+}
+
 @Composable
-fun SmilingSunMascot(
-    modifier: Modifier = Modifier
-) {
-    val infiniteTransition = rememberInfiniteTransition(label = "sun_anim")
-    val sunRotation by infiniteTransition.animateFloat(
-        initialValue = 0f,
-        targetValue = 360f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(20000, easing = LinearEasing),
-            repeatMode = RepeatMode.Restart
-        ),
-        label = "sun_rotation"
-    )
+fun rememberMascotState() = remember { MascotState() }
 
-    Box(modifier = modifier.size(80.dp)) {
-        Canvas(modifier = Modifier.fillMaxSize()) {
-            val center = Offset(size.width / 2f, size.height / 2f)
-            val sunRadius = size.width * 0.3f
+/** Sun friend: spinning + pulsing rays, breathing, blinking, pupils track the finger, jumps on cheer. */
+@Composable
+fun SmilingSunMascot(state: MascotState, modifier: Modifier = Modifier, sizeDp: Dp = 92.dp) {
+    val clock = rememberClock()
+    val hop = remember { Animatable(0f) }
+    val scope = rememberCoroutineScope()
+    var blink by remember { mutableFloatStateOf(0f) }
+    LaunchedEffect(Unit) {
+        while (true) {
+            delay(Random.nextLong(1800, 4200))
+            blink = 1f; delay(120); blink = 0f
+        }
+    }
+    LaunchedEffect(state.cheerTick) {
+        if (state.cheerTick > 0f) scope.launch {
+            hop.snapTo(-1f)
+            hop.animateTo(0f, spring(dampingRatio = 0.28f, stiffness = Spring.StiffnessLow))
+        }
+    }
+    Box(modifier.size(sizeDp)) {
+        Canvas(
+            Modifier
+                .size(sizeDp)
+                .graphicsLayer { translationY = hop.value * 26f; scaleX = 1f + (-hop.value) * 0.12f; scaleY = 1f - (-hop.value) * 0.08f }
+        ) {
+            val t = clock()
+            val c = Offset(size.width / 2f, size.height / 2f + sin(t * 2.2f) * 1.5f)
+            val breathe = 1f + 0.035f * sin(t * 2.2f)
+            val r = size.width * 0.29f * breathe
+            val excite = state.painting
 
-            // Sun Rays
-            for (i in 0 until 12) {
-                val angle = Math.toRadians((i * 30 + sunRotation).toDouble())
-                val startX = (center.x + Math.cos(angle) * (sunRadius + 2)).toFloat()
-                val startY = (center.y + Math.sin(angle) * (sunRadius + 2)).toFloat()
-                val endX = (center.x + Math.cos(angle) * (sunRadius + 14)).toFloat()
-                val endY = (center.y + Math.sin(angle) * (sunRadius + 14)).toFloat()
-                
+            for (i in 0 until 14) {
+                val a = (i * 360f / 14f + t * (22f + 40f * excite)) * PI.toFloat() / 180f
+                val len = r * (0.34f + 0.2f * sin(t * 3.2f + i * 0.9f)) * (1f + 0.35f * excite)
                 drawLine(
-                    color = Color(0xFFFFB300),
-                    start = Offset(startX, startY),
-                    end = Offset(endX, endY),
-                    strokeWidth = 6f
+                    Color(0xFFFFB300),
+                    Offset(c.x + cos(a) * (r + 4f), c.y + sin(a) * (r + 4f)),
+                    Offset(c.x + cos(a) * (r + 4f + len), c.y + sin(a) * (r + 4f + len)),
+                    strokeWidth = 7f, cap = StrokeCap.Round
                 )
             }
+            drawCircle(Brush.radialGradient(listOf(Color(0xFFFFF59D), Color(0xFFFFD54F), Color(0xFFFFB300)), c, r), r, c)
+            drawCircle(Color(0xFFFF8F00), r, c, style = Stroke(3f))
 
-            // Sun Face Disc
-            drawCircle(
-                brush = Brush.radialGradient(listOf(Color(0xFFFFF176), Color(0xFFFFD54F), Color(0xFFFFB300))),
-                radius = sunRadius,
-                center = center
-            )
-            drawCircle(
-                color = Color(0xFFFF8F00),
-                radius = sunRadius,
-                center = center,
-                style = Stroke(width = 3f)
-            )
-
-            // Cute Eyes
-            drawCircle(color = Color(0xFF3E2723), radius = 3.5f, center = Offset(center.x - 7f, center.y - 3f))
-            drawCircle(color = Color(0xFF3E2723), radius = 3.5f, center = Offset(center.x + 7f, center.y - 3f))
-
-            // Rosy Cheeks
-            drawCircle(color = Color(0xFFFF8A80), radius = 4f, center = Offset(center.x - 12f, center.y + 4f))
-            drawCircle(color = Color(0xFFFF8A80), radius = 4f, center = Offset(center.x + 12f, center.y + 4f))
-
-            // Big Smile
-            val smilePath = Path().apply {
-                moveTo(center.x - 8f, center.y + 4f)
-                quadraticBezierTo(center.x, center.y + 12f, center.x + 8f, center.y + 4f)
+            val ex = r * 0.38f
+            val ey = c.y - r * 0.12f
+            val px = state.lookX * r * 0.1f
+            val py = state.lookY * r * 0.08f
+            for (s in intArrayOf(-1, 1)) {
+                val e = Offset(c.x + s * ex, ey)
+                if (blink > 0.5f) {
+                    drawLine(Color(0xFF3E2723), Offset(e.x - 6f, e.y), Offset(e.x + 6f, e.y), 3.5f, StrokeCap.Round)
+                } else {
+                    drawCircle(Color.White, r * 0.18f, e)
+                    drawCircle(Color(0xFF3E2723), r * 0.1f, Offset(e.x + px, e.y + py))
+                    drawCircle(Color.White, r * 0.035f, Offset(e.x + px - 2f, e.y + py - 2f))
+                }
+                drawCircle(Color(0x66FF5252), r * 0.15f, Offset(c.x + s * r * 0.62f, c.y + r * 0.2f))
             }
-            drawPath(path = smilePath, color = Color(0xFF3E2723), style = Stroke(width = 2.5f))
+            val open = 0.35f * excite + 0.1f * (0.5f + 0.5f * sin(t * 2.2f))
+            val mouth = Path().apply {
+                moveTo(c.x - r * 0.3f, c.y + r * 0.2f)
+                quadraticTo(c.x, c.y + r * (0.5f + open), c.x + r * 0.3f, c.y + r * 0.2f)
+                if (open > 0.3f) close()
+            }
+            if (open > 0.3f) drawPath(mouth, Color(0xFF8D2B1E))
+            drawPath(mouth, Color(0xFF3E2723), style = Stroke(3f, cap = StrokeCap.Round))
         }
     }
 }
 
-/**
- * Bottom-Right Peeking Cute Kitten Mascot
- */
+/** Kitten buddy: bobbing, tail wag, ear twitch, blinking, eyes follow the finger, paw wave + jump on cheer. */
 @Composable
-fun PeekingKittenMascot(
-    modifier: Modifier = Modifier
-) {
-    val infiniteTransition = rememberInfiniteTransition(label = "kitten_anim")
-    val kittenBounce by infiniteTransition.animateFloat(
-        initialValue = 0f,
-        targetValue = 6f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(1500, easing = FastOutSlowInEasing),
-            repeatMode = RepeatMode.Reverse
-        ),
-        label = "kitten_bounce"
-    )
-
-    Box(modifier = modifier.size(75.dp)) {
-        Canvas(modifier = Modifier.fillMaxSize()) {
-            val baseOffsetY = kittenBounce
-
-            // Kitten Head
-            val headCenter = Offset(size.width * 0.5f, size.height * 0.6f + baseOffsetY)
-            val headRadius = size.width * 0.35f
-
-            // Left Ear
-            val leftEar = Path().apply {
-                moveTo(headCenter.x - headRadius * 0.7f, headCenter.y - headRadius * 0.6f)
-                lineTo(headCenter.x - headRadius * 0.9f, headCenter.y - headRadius * 1.5f)
-                lineTo(headCenter.x - headRadius * 0.2f, headCenter.y - headRadius * 0.9f)
-                close()
-            }
-            drawPath(leftEar, Color(0xFFFFB74D))
-            drawPath(leftEar, Color(0xFFE65100), style = Stroke(2f))
-
-            // Right Ear
-            val rightEar = Path().apply {
-                moveTo(headCenter.x + headRadius * 0.7f, headCenter.y - headRadius * 0.6f)
-                lineTo(headCenter.x + headRadius * 0.9f, headCenter.y - headRadius * 1.5f)
-                lineTo(headCenter.x + headRadius * 0.2f, headCenter.y - headRadius * 0.9f)
-                close()
-            }
-            drawPath(rightEar, Color(0xFFFFB74D))
-            drawPath(rightEar, Color(0xFFE65100), style = Stroke(2f))
-
-            // Head Disc
-            drawCircle(Color(0xFFFFB74D), headRadius, headCenter)
-            drawCircle(Color(0xFFE65100), headRadius, headCenter, style = Stroke(3f))
-
-            // Eyes (Happy anime curved eyes)
-            val leftEye = Path().apply {
-                moveTo(headCenter.x - 14f, headCenter.y - 4f)
-                quadraticBezierTo(headCenter.x - 8f, headCenter.y - 12f, headCenter.x - 2f, headCenter.y - 4f)
-            }
-            drawPath(leftEye, Color(0xFF3E2723), style = Stroke(width = 3.5f))
-
-            val rightEye = Path().apply {
-                moveTo(headCenter.x + 2f, headCenter.y - 4f)
-                quadraticBezierTo(headCenter.x + 8f, headCenter.y - 12f, headCenter.x + 14f, headCenter.y - 4f)
-            }
-            drawPath(rightEye, Color(0xFF3E2723), style = Stroke(width = 3.5f))
-
-            // Nose
-            drawCircle(Color(0xFFFF4081), 3f, Offset(headCenter.x, headCenter.y + 4f))
-
-            // Paws peeking over edge
-            drawOval(
-                color = Color(0xFFFFE0B2),
-                topLeft = Offset(headCenter.x - 26f, headCenter.y + headRadius - 10f),
-                size = Size(20f, 14f)
-            )
-            drawOval(
-                color = Color(0xFFFFE0B2),
-                topLeft = Offset(headCenter.x + 6f, headCenter.y + headRadius - 10f),
-                size = Size(20f, 14f)
-            )
+fun PeekingKittenMascot(state: MascotState, modifier: Modifier = Modifier, sizeDp: Dp = 104.dp) {
+    val clock = rememberClock()
+    val jump = remember { Animatable(0f) }
+    var blink by remember { mutableFloatStateOf(0f) }
+    var earTwitch by remember { mutableFloatStateOf(0f) }
+    LaunchedEffect(Unit) {
+        while (true) {
+            delay(Random.nextLong(1500, 3800))
+            blink = 1f; delay(110); blink = 0f
         }
     }
+    LaunchedEffect(Unit) {
+        while (true) {
+            delay(Random.nextLong(3000, 7000))
+            earTwitch = 1f; delay(180); earTwitch = 0f
+        }
+    }
+    LaunchedEffect(state.cheerTick) {
+        if (state.cheerTick > 0f) {
+            jump.snapTo(1f)
+            jump.animateTo(0f, spring(dampingRatio = 0.3f, stiffness = Spring.StiffnessLow))
+        }
+    }
+    Canvas(
+        modifier
+            .size(sizeDp)
+            .graphicsLayer { translationY = -jump.value * 30f }
+    ) {
+        val t = clock()
+        val bob = sin(t * 2.4f) * 3.5f
+        val w = size.width
+        val head = Offset(w * 0.5f, w * 0.58f + bob)
+        val hr = w * 0.32f
+        val body = Color(0xFFFFB74D)
+        val line = Color(0xFFE65100)
+
+        // tail wag
+        val wag = sin(t * (3f + 5f * state.painting)) * 0.35f
+        rotate(wag * 57f, Offset(w * 0.84f, w * 0.86f)) {
+            val tail = Path().apply {
+                moveTo(w * 0.8f, w * 0.88f)
+                cubicTo(w * 1.02f, w * 0.88f, w * 1.04f, w * 0.52f, w * 0.9f, w * 0.5f)
+            }
+            drawPath(tail, line, style = Stroke(w * 0.11f, cap = StrokeCap.Round))
+            drawPath(tail, body, style = Stroke(w * 0.075f, cap = StrokeCap.Round))
+        }
+        // ears
+        val twitch = earTwitch * 7f
+        for (s in intArrayOf(-1, 1)) {
+            val ear = Path().apply {
+                moveTo(head.x + s * hr * 0.72f, head.y - hr * 0.55f)
+                lineTo(head.x + s * hr * 0.95f, head.y - hr * 1.5f - (if (s < 0) twitch else 0f))
+                lineTo(head.x + s * hr * 0.18f, head.y - hr * 0.9f)
+                close()
+            }
+            drawPath(ear, body); drawPath(ear, line, style = Stroke(2.5f))
+            val inner = Path().apply {
+                moveTo(head.x + s * hr * 0.66f, head.y - hr * 0.7f)
+                lineTo(head.x + s * hr * 0.85f, head.y - hr * 1.28f - (if (s < 0) twitch else 0f))
+                lineTo(head.x + s * hr * 0.32f, head.y - hr * 0.92f)
+                close()
+            }
+            drawPath(inner, Color(0xFFFF8A80))
+        }
+        drawCircle(body, hr, head)
+        drawCircle(line, hr, head, style = Stroke(3f))
+        // forehead stripes
+        for (i in -1..1) drawLine(line, Offset(head.x + i * hr * 0.18f, head.y - hr * 0.95f), Offset(head.x + i * hr * 0.18f, head.y - hr * 0.62f), 3f, StrokeCap.Round)
+        // eyes
+        val px = state.lookX * hr * 0.1f
+        val py = state.lookY * hr * 0.08f
+        for (s in intArrayOf(-1, 1)) {
+            val e = Offset(head.x + s * hr * 0.4f, head.y - hr * 0.08f)
+            if (blink > 0.5f) {
+                drawLine(Color(0xFF3E2723), Offset(e.x - 7f, e.y), Offset(e.x + 7f, e.y), 3.5f, StrokeCap.Round)
+            } else {
+                drawOval(Color.White, Offset(e.x - hr * 0.16f, e.y - hr * 0.2f), Size(hr * 0.32f, hr * 0.4f))
+                drawCircle(Color(0xFF2E7D32), hr * 0.11f, Offset(e.x + px, e.y + py))
+                drawCircle(Color(0xFF212121), hr * 0.06f, Offset(e.x + px, e.y + py))
+                drawCircle(Color.White, hr * 0.03f, Offset(e.x + px - 1.5f, e.y + py - 2f))
+            }
+        }
+        drawCircle(Color(0xFFFF4081), hr * 0.07f, Offset(head.x, head.y + hr * 0.2f))
+        val m = Path().apply {
+            moveTo(head.x - hr * 0.22f, head.y + hr * 0.3f)
+            quadraticTo(head.x - hr * 0.1f, head.y + hr * 0.46f, head.x, head.y + hr * 0.3f)
+            quadraticTo(head.x + hr * 0.1f, head.y + hr * 0.46f, head.x + hr * 0.22f, head.y + hr * 0.3f)
+        }
+        drawPath(m, Color(0xFF3E2723), style = Stroke(2.5f, cap = StrokeCap.Round))
+        for (s in intArrayOf(-1, 1)) for (k in -1..1) {
+            drawLine(Color(0xAA5D4037), Offset(head.x + s * hr * 0.5f, head.y + hr * 0.28f + k * 5f), Offset(head.x + s * hr * 1.05f, head.y + hr * 0.2f + k * 11f), 2f, StrokeCap.Round)
+        }
+        // paws, left one waves while the child paints
+        val wave = if (state.painting > 0.5f || jump.value > 0.1f) sin(t * 14f) * 12f else 0f
+        drawOval(Color(0xFFFFE0B2), Offset(head.x - hr * 0.95f, head.y + hr * 0.78f - wave), Size(hr * 0.7f, hr * 0.5f))
+        drawOval(Color(0xFFFFE0B2), Offset(head.x + hr * 0.25f, head.y + hr * 0.78f), Size(hr * 0.7f, hr * 0.5f))
+        drawOval(line, Offset(head.x - hr * 0.95f, head.y + hr * 0.78f - wave), Size(hr * 0.7f, hr * 0.5f), style = Stroke(2f))
+        drawOval(line, Offset(head.x + hr * 0.25f, head.y + hr * 0.78f), Size(hr * 0.7f, hr * 0.5f), style = Stroke(2f))
+    }
 }
+
+/** Tiny decorative critters that bob on the map (staggered by [phase]). */
+@Composable
+fun BobbingStar(modifier: Modifier = Modifier, phase: Float = 0f, filled: Boolean, sizeDp: Dp = 26.dp) {
+    val clock = rememberClock()
+    Canvas(modifier.size(sizeDp)) {
+        val t = clock()
+        val s = if (filled) 1f + 0.12f * sin(t * 3f + phase) else 1f
+        val r = size.width / 2f * s
+        val c = Offset(size.width / 2f, size.height / 2f)
+        val p = Path()
+        for (i in 0 until 10) {
+            val rad = if (i % 2 == 0) r else r * 0.46f
+            val a = (-90f + i * 36f) * PI.toFloat() / 180f
+            if (i == 0) p.moveTo(c.x + rad * cos(a), c.y + rad * sin(a)) else p.lineTo(c.x + rad * cos(a), c.y + rad * sin(a))
+        }
+        p.close()
+        drawPath(p, if (filled) Color(0xFFFFC107) else Color(0x55FFFFFF))
+        drawPath(p, if (filled) Color(0xFFFF8F00) else Color(0x88FFFFFF), style = Stroke(2.5f))
+    }
+}
+
+internal fun DrawScope.unused() = Unit

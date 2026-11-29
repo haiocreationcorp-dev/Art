@@ -1,32 +1,25 @@
 package com.tinypalette.app.core.kiosk
 
 import android.app.Activity
+import android.app.ActivityManager
 import android.content.Context
-import android.os.Build
 
 /**
- * Manages Kiosk / Screen Pinning / Lock Task Mode.
- * Ensures kids cannot exit the coloring app or access settings/browser without parent authorization.
+ * Screen pinning / Lock Task. Without device-owner provisioning Android shows its own
+ * "screen pinning" confirmation; the Parent Gate protects the toggle inside the app.
  */
 object KioskManager {
 
-    fun startKioskMode(activity: Activity) {
-        try {
-            activity.startLockTask()
-        } catch (e: Exception) {
-            // LockTask requires either Device Owner or Screen Pinning prompt
-        }
+    fun isLocked(context: Context): Boolean {
+        val am = context.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager
+        return am.lockTaskModeState != ActivityManager.LOCK_TASK_MODE_NONE
     }
 
-    fun stopKioskMode(activity: Activity) {
-        try {
-            activity.stopLockTask()
-        } catch (e: Exception) {
-            // Stop lock task
-        }
+    fun lock(activity: Activity) {
+        runCatching { activity.startLockTask() }
     }
 
-    fun isKioskSupported(): Boolean {
-        return Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP
+    fun unlock(activity: Activity) {
+        runCatching { activity.stopLockTask() }
     }
 }

@@ -9,3 +9,7 @@
 *.aab
 .vscode/
 
+
+# scratch screenshots
+/shot_map.png
+/shots/

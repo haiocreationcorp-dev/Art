@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A paint palette with colour dots, drawn inside the 66dp safe zone. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:fillColor="#8D6E63"
+        android:pathData="M54,30 C72,30 84,40 84,54 C84,66 76,70 68,68 C60,66 58,74 62,80 C66,86 58,88 52,88 C38,88 26,74 26,56 C26,40 38,30 54,30 Z" />
+    <path
+        android:fillColor="#FFF8E1"
+        android:pathData="M54,34 C70,34 80,42 80,54 C80,63 74,66 68,64 C58,62 54,72 58,79 C60,83 56,84 52,84 C40,84 30,72 30,56 C30,42 40,34 54,34 Z" />
+    <path android:fillColor="#FF1744" android:pathData="M40,48 m-6,0 a6,6 0 1,0 12,0 a6,6 0 1,0 -12,0" />
+    <path android:fillColor="#FFEA00" android:pathData="M56,42 m-6,0 a6,6 0 1,0 12,0 a6,6 0 1,0 -12,0" />
+    <path android:fillColor="#00E676" android:pathData="M71,50 m-6,0 a6,6 0 1,0 12,0 a6,6 0 1,0 -12,0" />
+    <path android:fillColor="#2979FF" android:pathData="M38,66 m-6,0 a6,6 0 1,0 12,0 a6,6 0 1,0 -12,0" />
+    <path android:fillColor="#FF4081" android:pathData="M52,72 m-5,0 a5,5 0 1,0 10,0 a5,5 0 1,0 -10,0" />
+</vector>

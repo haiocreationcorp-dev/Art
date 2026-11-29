@@ -1,34 +1,18 @@
 package com.tinypalette.app.core.canvas
 
-/**
- * Available drawing tools for kids in TinyPalette.
- */
+/** Drawing tools available to kids. */
 enum class ToolType {
-    /** Fine precision graphite pencil */
     PENCIL,
-
-    /** Textured tactile waxy crayon */
     CRAYON,
-
-    /** Smooth vector ink pen / marker */
-    PEN,
-
-    /** Soft watercolor / gouache paintbrush */
+    MARKER,
     BRUSH,
-
-    /** Magical rainbow sparkle brush that cycles hues */
     SPARKLE,
-
-    /** Tap-to-fill enclosed region */
+    STAMP,
     BUCKET_FILL,
-
-    /** Precision eraser that cleans color layer without removing vector lines */
     ERASER
 }
 
-/**
- * Canvas background style for custom canvas / doodle pad.
- */
+/** Paper styles for the free Doodle Pad. Coloring pictures always use [WHITE_PAPER]. */
 enum class CanvasPaperType {
     WHITE_PAPER,
     GRID_PAPER,
@@ -36,3 +20,6 @@ enum class CanvasPaperType {
     BLACKBOARD,
     SKETCH_PAD
 }
+
+/** Sticker shapes for the stamp tool. */
+enum class StampType { STAR, HEART, FLOWER, PAW, SMILE, MOON }

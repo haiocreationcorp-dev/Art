@@ -1,143 +1,136 @@
 package com.tinypalette.app
 
-import android.os.Build
 import android.os.Bundle
-import android.view.View
-import android.view.WindowInsets
-import android.view.WindowInsetsController
-import android.view.WindowManager
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.ExperimentalAnimationApi
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.material3.Surface
-import androidx.compose.runtime.*
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.collectAsState
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
+import com.tinypalette.app.core.canvas.CanvasPaperType
 import com.tinypalette.app.core.kiosk.KioskManager
+import com.tinypalette.app.core.theme.ColorPalettes
 import com.tinypalette.app.core.theme.TinyPaletteTheme
 import com.tinypalette.app.core.theme.WorldType
+import com.tinypalette.app.data.ArtStore
 import com.tinypalette.app.data.model.Level
 import com.tinypalette.app.data.repository.LevelRepository
-import com.tinypalette.app.ui.canvas.CustomCanvasScreen
-import com.tinypalette.app.ui.canvas.DrawingStudioScreen
-import com.tinypalette.app.ui.dialogs.LevelCompletedDialog
-import com.tinypalette.app.ui.dialogs.ParentLockDialog
+import com.tinypalette.app.data.repository.PrefsProgressStorage
+import com.tinypalette.app.ui.TabletOnlyScreen
+import com.tinypalette.app.ui.canvas.StudioScreen
+import com.tinypalette.app.ui.dialogs.ParentGateDialog
+import com.tinypalette.app.ui.map.MapState
 import com.tinypalette.app.ui.map.WorldMapScreen
+
+private sealed interface Screen {
+    data object Map : Screen
+    data class Picture(val levelId: Int) : Screen
+    data object Doodle : Screen
+}
 
 class MainActivity : ComponentActivity() {
 
-    private val levelRepository = LevelRepository()
-    private var isKioskActive = false
+    private lateinit var repo: LevelRepository
+    private lateinit var store: ArtStore
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        hideSystemUI()
+        repo = LevelRepository(PrefsProgressStorage(this))
+        store = ArtStore(this)
+        hideSystemUi()
 
         setContent {
-            val levels by levelRepository.levelsFlow.collectAsState()
-            val progress by levelRepository.userProgress.collectAsState()
+            val config = LocalConfiguration.current
+            var screen by remember { mutableStateOf<Screen>(Screen.Map) }
+            var world by remember { mutableStateOf(WorldType.SAFARI) }
+            var showGate by remember { mutableStateOf(false) }
+            var locked by remember { mutableStateOf(KioskManager.isLocked(this)) }
+            var paperIdx by remember { mutableIntStateOf(repo.paperIndex().coerceIn(0, ColorPalettes.Papers.lastIndex)) }
+            val stars by repo.stars.collectAsState()
 
-            var activeWorld by remember { mutableStateOf(WorldType.SAFARI_EXPLORER) }
-            var activeLevel by remember { mutableStateOf<Level?>(null) }
-            var isDoodleMode by remember { mutableStateOf(false) }
-            var completedStarsEarned by remember { mutableStateOf<Int?>(null) }
-            var showParentGate by remember { mutableStateOf(false) }
-
-            TinyPaletteTheme(worldTheme = activeWorld) {
-                Surface(modifier = Modifier.fillMaxSize()) {
-                    when {
-                        isDoodleMode -> {
-                            // Dedicated Custom Canvas & Doodle Scribblepad
-                            CustomCanvasScreen(
-                                onNavigateHome = { isDoodleMode = false }
+            TinyPaletteTheme(world) {
+                if (config.smallestScreenWidthDp < 600) {
+                    TabletOnlyScreen()
+                    return@TinyPaletteTheme
+                }
+                Box(Modifier.fillMaxSize()) {
+                    @OptIn(ExperimentalAnimationApi::class)
+                    AnimatedContent(
+                        targetState = screen,
+                        transitionSpec = {
+                            (fadeIn(tween(320)) + scaleIn(tween(320), initialScale = 0.9f)) togetherWith
+                                (fadeOut(tween(220)) + scaleOut(tween(220), targetScale = 1.08f))
+                        },
+                        label = "screens"
+                    ) { s ->
+                        when (s) {
+                            Screen.Map -> WorldMapScreen(
+                                state = MapState(
+                                    world = world,
+                                    levels = repo.levelsIn(world),
+                                    starsOf = { stars[it] ?: 0 },
+                                    isLevelOpen = { repo.isLevelUnlocked(it) },
+                                    isWorldOpen = { repo.isWorldUnlocked(it) },
+                                    starsNeeded = { repo.starsNeededFor(it) },
+                                    nextToPlay = repo.nextToPlay(world),
+                                    totalStars = stars.values.sum()
+                                ),
+                                onSelectWorld = { world = it },
+                                onSelectLevel = { screen = Screen.Picture(it.id) },
+                                onOpenDoodle = { screen = Screen.Doodle },
+                                onOpenParent = { showGate = true }
                             )
-                        }
-                        activeLevel == null -> {
-                            // World Map View
-                            WorldMapScreen(
-                                currentWorld = activeWorld,
-                                levels = levels,
-                                progress = progress,
-                                onSelectWorld = { activeWorld = it },
-                                onSelectLevel = { level ->
-                                    activeWorld = level.worldType
-                                    activeLevel = level
-                                },
-                                onOpenDoodlePad = { isDoodleMode = true },
-                                onOpenParentLock = { showParentGate = true }
-                            )
-                        }
-                        else -> {
-                            // Drawing Studio View with Direct Next/Prev Navigation & Indexing
-                            val currentLevel = activeLevel!!
-                            val currentIndex = levels.indexOfFirst { it.id == currentLevel.id }.takeIf { it >= 0 } ?: 0
-                            val totalLevels = levels.size
-
-                            DrawingStudioScreen(
-                                level = currentLevel,
-                                currentIndex = currentIndex + 1,
-                                totalLevels = totalLevels,
-                                hasPrevious = currentIndex > 0,
-                                hasNext = currentIndex < levels.size - 1,
-                                onNavigatePrevious = {
-                                    if (currentIndex > 0) {
-                                        val prevLevel = levels[currentIndex - 1]
-                                        activeLevel = prevLevel
-                                        activeWorld = prevLevel.worldType
-                                    }
-                                },
-                                onNavigateNext = {
-                                    if (currentIndex < levels.size - 1) {
-                                        val nextLevel = levels[currentIndex + 1]
-                                        activeLevel = nextLevel
-                                        activeWorld = nextLevel.worldType
-                                    }
-                                },
-                                onNavigateHome = { activeLevel = null },
-                                onLevelCompleted = { stars ->
-                                    levelRepository.completeLevel(currentLevel.id, stars)
-                                    completedStarsEarned = stars
-                                }
-                            )
-                        }
-                    }
-
-                    // Level Completed Reward Dialog
-                    completedStarsEarned?.let { stars ->
-                        LevelCompletedDialog(
-                            starsEarned = stars,
-                            onNextLevel = {
-                                val currentId = activeLevel?.id ?: 1
-                                val next = levelRepository.getLevelById(currentId + 1)
-                                if (next != null && next.isUnlocked) {
-                                    activeLevel = next
-                                    activeWorld = next.worldType
-                                } else {
-                                    activeLevel = null
-                                }
-                                completedStarsEarned = null
-                            },
-                            onReplay = {
-                                completedStarsEarned = null
-                            },
-                            onGoHome = {
-                                completedStarsEarned = null
-                                activeLevel = null
+                            is Screen.Picture -> {
+                                val level = repo.levelById(s.levelId)!!
+                                val prev = repo.previousOf(level.id)
+                                val next = repo.nextUnlockedAfter(level.id)
+                                StudioScreen(
+                                    level = level, world = level.world, stars = stars[level.id] ?: 0,
+                                    positionText = "${level.id}/${repo.levels.size}",
+                                    hasPrev = prev != null, hasNext = next != null,
+                                    store = store, initialPaper = CanvasPaperType.WHITE_PAPER, onPaperChanged = {},
+                                    onPrev = { prev?.let { world = it.world; screen = Screen.Picture(it.id) } },
+                                    onNext = { next?.let { world = it.world; screen = Screen.Picture(it.id) } },
+                                    onHome = { screen = Screen.Map },
+                                    onFinished = { repo.complete(level.id, it) }
+                                )
                             }
-                        )
+                            Screen.Doodle -> StudioScreen(
+                                level = null, world = WorldType.CHIBI, stars = 0, positionText = "",
+                                hasPrev = false, hasNext = false, store = store,
+                                initialPaper = ColorPalettes.Papers[paperIdx].first,
+                                onPaperChanged = { p ->
+                                    paperIdx = ColorPalettes.Papers.indexOfFirst { it.first == p }.coerceAtLeast(0)
+                                    repo.setPaperIndex(paperIdx)
+                                },
+                                onPrev = {}, onNext = {}, onHome = { screen = Screen.Map }, onFinished = {}
+                            )
+                        }
                     }
-
-                    // Parent Gate & Kiosk Lock Dialog
-                    if (showParentGate) {
-                        ParentLockDialog(
-                            onDismiss = { showParentGate = false },
-                            onToggleKioskMode = {
-                                if (isKioskActive) {
-                                    KioskManager.stopKioskMode(this@MainActivity)
-                                    isKioskActive = false
-                                } else {
-                                    KioskManager.startKioskMode(this@MainActivity)
-                                    isKioskActive = true
-                                }
+                    if (showGate) {
+                        ParentGateDialog(
+                            locked = locked,
+                            onDismiss = { showGate = false },
+                            onToggleLock = {
+                                if (locked) KioskManager.unlock(this@MainActivity) else KioskManager.lock(this@MainActivity)
+                                locked = !locked
                             }
                         )
                     }
@@ -146,32 +139,21 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    override fun onWindowFocusChanged(hasFocus: Boolean) {
-        super.onWindowFocusChanged(hasFocus)
-        if (hasFocus) {
-            hideSystemUI()
-        }
+    override fun onStop() {
+        store.flushHook?.invoke()
+        super.onStop()
     }
 
-    private fun hideSystemUI() {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            window.setDecorFitsSystemWindows(false)
-            window.insetsController?.let { controller ->
-                controller.hide(WindowInsets.Type.statusBars() or WindowInsets.Type.navigationBars())
-                controller.systemBarsBehavior = WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
-            }
-        } else {
-            @Suppress("DEPRECATION")
-            window.decorView.systemUiVisibility = (
-                View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
-                    or View.SYSTEM_UI_FLAG_LAYOUT_STABLE
-                    or View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
-                    or View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
-                    or View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
-                    or View.SYSTEM_UI_FLAG_FULLSCREEN
-            )
-            @Suppress("DEPRECATION")
-            window.addFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN)
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        if (hasFocus) hideSystemUi()
+    }
+
+    private fun hideSystemUi() {
+        WindowCompat.setDecorFitsSystemWindows(window, false)
+        WindowCompat.getInsetsController(window, window.decorView).let {
+            it.hide(WindowInsetsCompat.Type.systemBars())
+            it.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
         }
     }
 }

@@ -6,6 +6,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.changedToUpIgnoreConsumed
 import androidx.compose.ui.input.pointer.pointerInput
+import com.tinypalette.app.core.audio.GameAudio
 import com.tinypalette.app.core.canvas.CanvasEngine
 import com.tinypalette.app.core.canvas.ToolType
 import com.tinypalette.app.core.theme.ColorPalettes
@@ -51,6 +52,7 @@ internal fun Modifier.pointerInputForPainting(
         val w = size.width.toFloat()
         val h = size.height.toFloat()
         onTouch((down.position.x / w) * 2f - 1f, (down.position.y / h) * 2f - 1f)
+        GameAudio.toolDown(tool)
         if (tool == ToolType.BUCKET_FILL) {
             fx.burst(down.position.x, down.position.y, colors, count = 18, scale = 1.1f)
             onCheer()
@@ -73,6 +75,7 @@ internal fun Modifier.pointerInputForPainting(
                 for (hp in change.historical) engine.move(hp.position.x * sx, hp.position.y * sy)
                 engine.move(change.position.x * sx, change.position.y * sy)
                 onTouch((change.position.x / w) * 2f - 1f, (change.position.y / h) * 2f - 1f)
+                GameAudio.toolMove(tool)
                 if (tool != ToolType.ERASER && hypot(change.position.x - lastFx.x, change.position.y - lastFx.y) > 26f) {
                     fx.trail(change.position.x, change.position.y, colors, scale)
                     lastFx = change.position

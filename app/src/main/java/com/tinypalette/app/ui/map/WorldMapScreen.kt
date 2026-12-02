@@ -47,6 +47,16 @@ import androidx.compose.ui.unit.sp
 import com.tinypalette.app.core.theme.WorldType
 import com.tinypalette.app.data.model.Level
 import com.tinypalette.app.ui.art.ArtThumbnail
+import androidx.compose.material.icons.filled.Pets
+import androidx.compose.material.icons.filled.EmojiNature
+import com.tinypalette.app.ui.fx.SoundToggle
+import com.tinypalette.app.core.audio.GameAudio
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
+import androidx.compose.runtime.rememberCoroutineScope
+import com.tinypalette.app.data.pets.PetType
+import com.tinypalette.app.ui.pets.PetArt
+import kotlinx.coroutines.launch
 import com.tinypalette.app.ui.fx.AmbientScene
 import com.tinypalette.app.ui.fx.bouncyClickable
 import com.tinypalette.app.ui.fx.rememberClock
@@ -62,7 +72,10 @@ class MapState(
     val isWorldOpen: (WorldType) -> Boolean,
     val starsNeeded: (WorldType) -> Int,
     val nextToPlay: Level?,
-    val totalStars: Int
+    val totalStars: Int,
+    val buddy: PetType? = null,
+    val petsEarned: Int = 0,
+    val soundOn: Boolean = true
 )
 
 @Composable
@@ -71,6 +84,9 @@ fun WorldMapScreen(
     onSelectWorld: (WorldType) -> Unit,
     onSelectLevel: (Level) -> Unit,
     onOpenDoodle: () -> Unit,
+    onOpenPets: () -> Unit,
+    onOpenPlay: () -> Unit,
+    onToggleSound: () -> Unit,
     onOpenParent: () -> Unit
 ) {
     val world = state.world
@@ -91,7 +107,10 @@ fun WorldMapScreen(
                 Row(Modifier.weight(1f).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     for (w in WorldType.entries) WorldTab(w, selected = w == world, open = state.isWorldOpen(w), onClick = { onSelectWorld(w) })
                 }
+                PlayButton(onOpenPlay)
+                PetsButton(state.petsEarned, onOpenPets)
                 DoodleButton(onOpenDoodle)
+                SoundToggle(state.soundOn, onToggleSound)
                 Box(
                     Modifier.size(56.dp).bouncyClickable(onClick = onOpenParent).shadow(4.dp, CircleShape).background(Color(0xFF5C6BC0), CircleShape),
                     contentAlignment = Alignment.Center
@@ -99,7 +118,10 @@ fun WorldMapScreen(
             }
 
             if (state.isWorldOpen(world)) {
-                LevelPath(state, onSelectLevel, Modifier.weight(1f).fillMaxWidth())
+                Box(Modifier.weight(1f).fillMaxWidth()) {
+                    LevelPath(state, onSelectLevel, Modifier.fillMaxSize())
+                    state.buddy?.let { BuddyPet(it, Modifier.align(Alignment.BottomStart).padding(start = 8.dp, bottom = 6.dp)) }
+                }
             } else {
                 Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
                     Surface(shape = RoundedCornerShape(28.dp), color = Color(0xE6FFFFFF), shadowElevation = 10.dp) {
@@ -127,6 +149,50 @@ private fun WorldTab(w: WorldType, selected: Boolean, open: Boolean, onClick: ()
     ) {
         if (!open) Icon(Icons.Filled.Lock, null, tint = if (selected) Color.White else Color(0xFF78909C), modifier = Modifier.size(18.dp))
         Text(w.title, fontSize = 16.sp, fontWeight = FontWeight.Bold, color = if (selected) Color.White else Color(0xFF37474F))
+    }
+}
+
+/** The pet the child chose follows them on the map and hops when tapped (SPEC P-5). */
+@Composable
+private fun BuddyPet(pet: PetType, modifier: Modifier) {
+    val hop = remember { Animatable(0f) }
+    val scope = rememberCoroutineScope()
+    PetArt(
+        pet,
+        modifier.size(130.dp).bouncyClickable {
+            GameAudio.animal(pet)
+            scope.launch {
+                hop.snapTo(1f)
+                hop.animateTo(0f, spring(dampingRatio = 0.35f, stiffness = Spring.StiffnessLow))
+            }
+        },
+        hop = hop.value
+    )
+}
+
+@Composable
+private fun PlayButton(onClick: () -> Unit) {
+    Row(
+        Modifier.bouncyClickable(onClick = onClick)
+            .shadow(8.dp, RoundedCornerShape(26.dp)).background(Color(0xFF26A69A), RoundedCornerShape(26.dp))
+            .border(3.dp, Color.White, RoundedCornerShape(26.dp)).padding(horizontal = 18.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        Icon(Icons.Filled.EmojiNature, null, tint = Color.White, modifier = Modifier.size(28.dp))
+        Text("Play", fontSize = 20.sp, fontWeight = FontWeight.Black, color = Color.White)
+    }
+}
+
+@Composable
+private fun PetsButton(earned: Int, onClick: () -> Unit) {
+    Row(
+        Modifier.bouncyClickable(onClick = onClick)
+            .shadow(8.dp, RoundedCornerShape(26.dp)).background(Color(0xFFAB47BC), RoundedCornerShape(26.dp))
+            .border(3.dp, Color.White, RoundedCornerShape(26.dp)).padding(horizontal = 18.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        Icon(Icons.Filled.Pets, null, tint = Color.White, modifier = Modifier.size(28.dp))
+        Text("Pets $earned/${PetType.entries.size}", fontSize = 20.sp, fontWeight = FontWeight.Black, color = Color.White)
     }
 }
 

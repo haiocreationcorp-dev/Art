@@ -1,6 +1,14 @@
 package com.tinypalette.app.ui.canvas
 
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.toArgb
@@ -203,23 +211,46 @@ internal fun ColorDock(ui: StudioUi, world: WorldType, modifier: Modifier = Modi
             shadowElevation = 6.dp,
             modifier = Modifier.weight(1f)
         ) {
-            Row(
-                Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 14.dp, vertical = 8.dp),
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-                verticalAlignment = Alignment.CenterVertically
+            // All colours are always visible (no hidden scrolling), in two rows of big tap targets.
+            Column(
+                Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 2.dp),
+                verticalArrangement = Arrangement.spacedBy(0.dp)
             ) {
-                for (c in ColorPalettes.Colors) {
-                    val argb = c.toArgb()
-                    val selected = ui.color == argb && ui.tool != ToolType.SPARKLE
-                    Box(
-                        Modifier
-                            .size(if (selected) 52.dp else 46.dp)
-                            .bouncyClickable { ui.color = argb; if (ui.tool == ToolType.ERASER) ui.tool = ToolType.MARKER }
-                            .shadow(if (selected) 8.dp else 2.dp, CircleShape)
-                            .clip(CircleShape)
-                            .background(c)
-                            .border(if (selected) 4.dp else 2.dp, if (selected) Color(0xFF212121) else Color.White, CircleShape)
-                    )
+                for (rowColors in ColorPalettes.Colors.chunked(12)) {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
+                        for (c in rowColors) {
+                            val argb = c.toArgb()
+                            val selected = ui.color == argb && ui.tool != ToolType.SPARKLE
+                            Box(
+                                Modifier
+                                    .weight(1f)
+                                    .height(42.dp)
+                                    .semantics { contentDescription = "Colour"; this.selected = selected }
+                                    .bouncyClickable { ui.color = argb; if (ui.tool == ToolType.ERASER) ui.tool = ToolType.MARKER },
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Box(
+                                    Modifier
+                                        .widthIn(max = 40.dp)
+                                        .fillMaxWidth(if (selected) 1f else 0.86f)
+                                        .aspectRatio(1f)
+                                        .shadow(if (selected) 6.dp else 1.dp, CircleShape)
+                                        .clip(CircleShape)
+                                        .background(c)
+                                        .border(if (selected) 3.dp else 1.5.dp, if (selected) Color(0xFF212121) else Color(0xFFBDBDBD), CircleShape),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    if (selected) {
+                                        Icon(
+                                            Icons.Filled.Check, null,
+                                            tint = if (c.luminance() > 0.6f) Color(0xFF212121) else Color.White,
+                                            modifier = Modifier.fillMaxSize(0.55f)
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
                 }
             }
         }
@@ -239,15 +270,15 @@ internal fun ColorDock(ui: StudioUi, world: WorldType, modifier: Modifier = Modi
             }
         }
         Surface(shape = RoundedCornerShape(30.dp), color = world.dockColor, border = BorderStroke(3.dp, world.frameColor), shadowElevation = 6.dp) {
-            Row(Modifier.padding(horizontal = 10.dp, vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.padding(horizontal = 8.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(2.dp), verticalAlignment = Alignment.CenterVertically) {
                 ColorPalettes.BrushSizes.forEachIndexed { i, _ ->
                     val sel = ui.sizeIdx == i
                     Box(
-                        Modifier.size(52.dp).bouncyClickable { ui.sizeIdx = i },
+                        Modifier.size(42.dp).bouncyClickable { ui.sizeIdx = i },
                         contentAlignment = Alignment.Center
                     ) {
                         Box(
-                            Modifier.size((12 + i * 9).dp).background(if (sel) Color(0xFF212121) else Color(0xFF9E9E9E), CircleShape)
+                            Modifier.size((10 + i * 8).dp).background(if (sel) Color(0xFF212121) else Color(0xFF9E9E9E), CircleShape)
                         )
                     }
                 }

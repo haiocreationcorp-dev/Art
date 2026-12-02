@@ -13,6 +13,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
+import com.tinypalette.app.core.audio.GameAudio
 
 /** Squash on press, spring back with overshoot, tiny haptic tick. Used by every kid button. */
 @Composable
@@ -29,6 +30,7 @@ fun Modifier.bouncyClickable(enabled: Boolean = true, onClick: () -> Unit): Modi
         .scale(s)
         .clickable(interactionSource = source, indication = null, enabled = enabled) {
             haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+            GameAudio.tap()
             onClick()
         }
 }

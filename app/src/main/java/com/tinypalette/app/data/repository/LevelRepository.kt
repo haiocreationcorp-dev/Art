@@ -13,7 +13,8 @@ import kotlinx.coroutines.flow.StateFlow
  */
 class LevelRepository(
     private val storage: ProgressStorage,
-    val levels: List<Level> = LevelCatalog.levels
+    val levels: List<Level> = LevelCatalog.levels,
+    val unlockAllForDemo: Boolean = false
 ) {
     private val _stars = MutableStateFlow(storage.loadStars())
     val stars: StateFlow<Map<Int, Int>> = _stars
@@ -26,10 +27,12 @@ class LevelRepository(
 
     fun levelById(id: Int): Level? = levels.firstOrNull { it.id == id }
 
-    fun isWorldUnlocked(world: WorldType): Boolean = totalStars() >= world.requiredStars
+    fun isWorldUnlocked(world: WorldType): Boolean =
+        if (unlockAllForDemo) true else totalStars() >= world.requiredStars
 
     fun isLevelUnlocked(levelId: Int): Boolean {
         val level = levelById(levelId) ?: return false
+        if (unlockAllForDemo) return true
         if (!isWorldUnlocked(level.world)) return false
         val inWorld = levelsIn(level.world)
         val idx = inWorld.indexOfFirst { it.id == levelId }

@@ -53,6 +53,7 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.tinypalette.app.core.audio.GameAudio
 import com.tinypalette.app.core.canvas.ArtRaster
 import com.tinypalette.app.core.canvas.CanvasEngine
 import com.tinypalette.app.core.canvas.CanvasPaperType
@@ -68,10 +69,15 @@ import com.tinypalette.app.ui.dialogs.ResultOverlay
 import com.tinypalette.app.ui.fx.AmbientScene
 import com.tinypalette.app.ui.fx.ParticleField
 import com.tinypalette.app.ui.fx.ParticleLayer
+import com.tinypalette.app.data.pets.PetType
 import com.tinypalette.app.ui.fx.bouncyClickable
 import com.tinypalette.app.ui.mascot.PeekingKittenMascot
 import com.tinypalette.app.ui.mascot.SmilingSunMascot
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
 import com.tinypalette.app.ui.mascot.rememberMascotState
+import com.tinypalette.app.ui.pets.PetArt
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.debounce
@@ -81,7 +87,7 @@ import kotlinx.coroutines.withContext
 /** Tool selections live here (plain observable state), so the canvas gesture never restarts. */
 class StudioUi {
     var tool by mutableStateOf(ToolType.MARKER)
-    var color by mutableIntStateOf(0xFFFF1744.toInt())
+    var color by mutableIntStateOf(0xFFF04438.toInt())
     var sizeIdx by mutableIntStateOf(1)
     var stamp by mutableStateOf(StampType.STAR)
     var showRef by mutableStateOf(false)
@@ -103,6 +109,7 @@ fun StudioScreen(
     hasPrev: Boolean,
     hasNext: Boolean,
     store: ArtStore,
+    buddy: PetType? = null,
     initialPaper: CanvasPaperType,
     onPaperChanged: (CanvasPaperType) -> Unit,
     onPrev: () -> Unit,
@@ -199,6 +206,7 @@ fun StudioScreen(
                                 onFinished(s)
                                 result = s
                                 mascot.cheer()
+                                GameAudio.cheer()
                                 scope.launch {
                                     screenFx.confetti(screenW, 110, ColorPalettes.Rainbow)
                                     screenFx.firework(screenW * 0.25f, 220f, ColorPalettes.Rainbow)
@@ -209,7 +217,25 @@ fun StudioScreen(
                     } else {
                         Box(Modifier.size(1.dp))
                     }
-                    PeekingKittenMascot(mascot)
+                    if (buddy != null) {
+                        val jump = remember { Animatable(0f) }
+                        LaunchedEffect(mascot.cheerTick) {
+                            if (mascot.cheerTick > 0f) {
+                                jump.snapTo(1f)
+                                jump.animateTo(0f, spring(dampingRatio = 0.35f, stiffness = Spring.StiffnessLow))
+                            }
+                        }
+                        PetArt(
+                            pet = buddy,
+                            modifier = Modifier
+                                .size(104.dp)
+                                .bouncyClickable { mascot.cheer() },
+                            alive = true,
+                            hop = jump.value
+                        )
+                    } else {
+                        PeekingKittenMascot(mascot)
+                    }
                 }
             }
 

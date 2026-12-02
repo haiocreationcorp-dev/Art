@@ -124,6 +124,17 @@ Pencil (grainy graphite), Crayon (waxy texture), Marker (solid), Paint brush (so
 
 ---
 
+## 6b. Sound, vibration and Animal Park (X-1…X-6)
+
+* **X-1** Background music loops on every screen, one tune per world (key, tempo and instrument differ). It is synthesised in code, so there is no audio file and no network.
+* **X-2** Music is silent while the app is hidden, resting or charging, and cross-fades when the world changes.
+* **X-3** Each tool has its own sound and vibration: pencil, crayon, marker, brush, sparkle (rising notes), stamp (thump), bucket (glug then chime), eraser. Moving strokes are throttled so they feel like texture, not a buzz.
+* **X-4** Every kid button plays a soft tap. Finishing a picture plays a cheer and a vibration pattern.
+* **X-5** One music-note switch on the map turns music, effects and vibration on or off together. The choice is remembered. `VIBRATE` is the only permission added.
+* **X-6** Animal Park (the **Play** button): all six animals are always there. Tapping one makes it hop, speak in its own voice (woof, meow, tweet, squeak, blub, boop), show a speech bubble, throw hearts and vibrate. The buddy on the map does the same.
+
+---
+
 ## 7. Parent gate & kiosk
 Shield button → maths question + number pad → toggles Android Lock Task (screen pinning). State read from `ActivityManager`. Optional launcher (HOME) category so the tablet can boot straight into TinyPalette.
 
@@ -143,6 +154,17 @@ Shield button → maths question + number pad → toggles Android Lock Task (scr
 | AC-8 | APK manifest has **no** network permission | `apkanalyzer manifest permissions` |
 | AC-9 | App installs and runs on a **tablet** AVD; map, studio, doodle reachable; strokes and fills draw | emulator screenshots |
 | AC-10 | Phone-size window shows the tablet-only screen | UI guard (T-2) |
+| AC-11 | Session limit, 30-min rest, grown-up override, natural-break reset, clock-rollback safety | `SessionGuardTest` |
+| AC-12 | A world's pet is earned only when every picture of it has >= 1 star; earned pets persist; buddy must be an earned pet | `PetsTest` |
+| AC-13 | Bird chime is synthesised in code: non-silent, clipped-free, fades to silence | `BirdChimeTest` |
+| AC-14 | Last screen encodes/decodes safely; bad data falls back to the map | `ResumeCodecTest` |
+| AC-15 | Emulator: charging (`dumpsys battery set ac 1`) shows the charging screen and blocks touch; unplug releases it | emulator screenshots |
+| AC-16 | Emulator: with the play limit reached the rest screen shows a countdown; grown-up gate unlocks it | emulator screenshots |
+| AC-17 | Emulator: force-stop mid-painting, relaunch → same picture and colours are back | emulator screenshots |
+| AC-18 | Every sound is audible, un-clipped, starts and ends near silence; every animal has its own voice and words | `AudioSynthTest` |
+| AC-19 | Each world has a distinct music loop that wraps without a click, and renders identically each time | `AudioSynthTest` |
+| AC-20 | Emulator: Play opens Animal Park; tapping an animal shows its speech bubble and hearts; music `AudioTrack` is playing | emulator screenshots, `dumpsys audio` |
+
 
 ---
 
@@ -159,3 +181,7 @@ Shield button → maths question + number pad → toggles Android Lock Task (scr
 | A-2/3 | `ui/mascot/AnimatedMascotView.kt` |
 | A-4/6/8 | `ui/fx/Ambient.kt`, `ui/fx/Bouncy.kt`, `MainActivity.kt` |
 | T-1/2, O-1…3 | `AndroidManifest.xml`, `ui/TabletOnlyScreen.kt` |
+| X-1/2 | `core/audio/MusicSynth.kt`, `core/audio/GameAudio.kt`, `MainActivity.kt` |
+| X-3/4 | `core/audio/Synth.kt`, `core/audio/GameAudio.kt`, `ui/canvas/PaintGestures.kt`, `ui/fx/Bouncy.kt` |
+| X-5 | `ui/fx/SoundToggle.kt`, `data/AppPrefs.kt`, `AndroidManifest.xml` |
+| X-6 | `ui/pets/AnimalPlayScreen.kt`, `ui/map/WorldMapScreen.kt` |

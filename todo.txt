@@ -1,5 +1,5 @@
-.wmv audio format (remove the hard coded)
-add a little vibration effect while using the any brush other than bucket 
+.wav / mp3 audio format (remove the hard coded)
+add a little vibration effect while using any brush other than bucket 
 required colour display 3 x 8 swipe model
 add background colouring areas
 background looping 

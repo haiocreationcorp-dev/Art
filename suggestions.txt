@@ -1,0 +1,148 @@
+HAIO PAINT - SUGGESTIONS & IMPROVEMENT LIST
+============================================
+Generated: 2026-12-11
+
+----------------------------------------------
+PRIORITY 1 - QUICK WINS (Easy to implement)
+----------------------------------------------
+
+1. DEMO MODE IS ON (BUG)
+   File: app/src/main/java/com/tinypalette/app/MainActivity.kt (line 85)
+   Issue: unlockAllForDemo = true  — all 27 levels are unlocked from day one,
+          progression system is completely bypassed.
+   Fix: Change to unlockAllForDemo = false for real release.
+
+2. VIBRATION ON BRUSH STROKES
+   File: app/src/main/java/com/tinypalette/app/ui/canvas/PaintGestures.kt
+   Issue: No vibration feedback while drawing (listed in todo.txt).
+   Fix: Add short vibration pattern on each stroke move event (throttled),
+        skip vibration for bucket fill tool only.
+
+3. COLOR PALETTE - 3x8 SWIPE MODEL
+   File: app/src/main/java/com/tinypalette/app/ui/canvas/StudioParts.kt
+   Issue: Current 12-swatch dock is too small for kids fingers (listed in todo.txt).
+   Fix: Replace with swipeable 3-row grid of 8 colors per row = 24 colors total,
+        with minimum 52dp touch targets per SPEC requirement.
+
+----------------------------------------------
+PRIORITY 2 - MEDIUM EFFORT
+----------------------------------------------
+
+4. BACKGROUND COLORING AREAS
+   Issue: Kids can only color the picture subject, not the background
+          (sky, grass, water etc). Listed in todo.txt.
+   Fix: Add background region to each level template so kids can fill
+        the whole scene, not just the character.
+
+5. BACKGROUND MUSIC LOOPING
+   File: app/src/main/java/com/tinypalette/app/core/audio/MusicSynth.kt
+   Issue: Music looping has issues (listed in todo.txt).
+   Fix: Ensure each world tune wraps without a click/gap at the loop point.
+
+6. SESSION LIMIT WARNING
+   File: app/src/main/java/com/tinypalette/app/core/session/SessionGuard.kt
+   Issue: Rest screen appears suddenly with no warning — upsets kids.
+   Fix: Show a small countdown timer in the corner for the last 5 minutes
+        of play time so kids are not surprised.
+
+7. AUDIO FORMAT SUPPORT (.wav / .mp3)
+   Issue: All audio is procedurally synthesised in code (no audio files).
+          todo.txt requests support for real audio file formats.
+   Fix: Add asset loader that plays .wav/.mp3 files from the assets folder,
+        keep synthesis as fallback.
+
+----------------------------------------------
+PRIORITY 3 - HIGH VALUE FEATURES
+----------------------------------------------
+
+8. EXPORT / SHARE DRAWING (Parents would love this)
+   File: app/src/main/java/com/tinypalette/app/data/ArtStore.kt
+   Issue: Artwork is auto-saved as PNG files but parents cannot access them.
+   Fix: Add a parent-gate-protected "Save to Gallery" button that shares
+        the PNG to the device photo gallery. Low effort, high impact.
+
+9. PORTRAIT MODE SUPPORT FOR PHONES
+   File: app/src/main/AndroidManifest.xml
+   Issue: App is locked to landscape (sensorLandscape). On phones,
+          landscape mode feels awkward for coloring.
+   Fix: Allow portrait on phones by detecting screen size and switching
+        orientation accordingly. Tablets stay landscape.
+
+10. STAR RATING SHOWN ON LEVEL SELECT
+    File: app/src/main/java/com/tinypalette/app/ui/map/WorldMapScreen.kt
+    Issue: Stars earned per level are small and hard to see on the map.
+    Fix: Make star display on each level node larger and more prominent
+         so kids can clearly see their progress.
+
+----------------------------------------------
+NEW FINDINGS (from deeper code review)
+----------------------------------------------
+
+11. ALL PETS UNLOCKED BY DEFAULT (BUG)
+    File: app/src/main/java/com/tinypalette/app/data/AppPrefs.kt (line 29-31)
+    Issue: loadEarned() defaults to ALL pets unlocked if no saved data exists.
+           This means a fresh install gives kids every pet without earning them.
+           Comment in code even says "Demo/Testing mode" — it was left in.
+    Fix: Change default to return emptySet() instead of all pet names.
+
+12. SESSION LIMIT IS 90 MINUTES (not 30)
+    File: app/src/main/java/com/tinypalette/app/core/session/SessionGuard.kt (line 79)
+    Issue: DEFAULT_LIMIT_MS = 90 minutes play, then 30 minutes rest.
+           Many parents may want this configurable (60 min, 45 min etc).
+    Fix: Add a parent-gate-protected settings screen where parents can
+         choose the play time limit (30 / 60 / 90 / 120 minutes).
+
+13. DEFAULT TOOL IS MARKER (UX)
+    File: app/src/main/java/com/tinypalette/app/ui/canvas/StudioScreen.kt (line 89)
+    Issue: App opens with MARKER selected. For young kids, CRAYON or BRUSH
+           feels more natural and forgiving (softer edges).
+    Fix: Change default tool to CRAYON or BRUSH.
+
+14. 24 COLORS ALREADY EXIST - UI JUST NEEDS UPDATING
+    File: app/src/main/java/com/tinypalette/app/core/theme/ColorPalettes.kt
+    Issue: ColorPalettes.Colors already has exactly 24 colors — perfect for
+           a 3x8 grid. The todo.txt item is a UI-only change, not a data change.
+    Fix: Just update the color dock UI to display them in a 3-row swipeable grid.
+         The colors are already there and ready.
+
+15. STAMPS NOT AVAILABLE IN PICTURE MODE
+    File: app/src/main/java/com/tinypalette/app/core/theme/ColorPalettes.kt (line 54)
+    Issue: 6 stamp types exist (Star, Heart, Flower, Paw, Smile, Moon) but
+           kids may not know they can use stamps on numbered pictures too.
+    Fix: Make stamps more discoverable — add a small label or animation
+         pointing to the stamp tool when a child first opens the studio.
+
+16. PAPER TYPES ONLY IN DOODLE PAD
+    File: app/src/main/java/com/tinypalette/app/core/theme/ColorPalettes.kt (line 46)
+    Issue: 5 paper types (White, Grid, Dots, Sketch, Blackboard/Chalk) are
+           only available in the free Doodle mode, not in picture coloring mode.
+    Fix: Consider allowing kids to change background paper even in picture mode
+         for a fun twist (e.g. coloring a lion on a chalkboard).
+
+----------------------------------------------
+CODE QUALITY NOTES
+----------------------------------------------
+
+17. UNUSED FILE - TabletOnlyScreen.kt
+    File: app/src/main/java/com/tinypalette/app/ui/TabletOnlyScreen.kt
+    Issue: This screen is no longer used now that mobile support is enabled.
+    Action: Can be deleted or kept for future reference.
+
+18. GIT AUTHOR - FIXED
+    Status: DONE - All commits now show haio <haiocreationcorp@gmail.com>
+
+19. MOBILE SUPPORT - FIXED
+    Status: DONE - App now runs on phones (removed 600dp tablet-only restriction)
+
+----------------------------------------------
+FROM todo.txt (ORIGINAL LIST)
+----------------------------------------------
+[ ] .wav / mp3 audio format support (remove hard coded synthesis)
+[ ] Vibration effect while using any brush other than bucket
+[ ] Color display 3x8 swipe model
+[ ] Add background coloring areas
+[ ] Background music looping fix
+
+============================================
+END OF SUGGESTIONS
+============================================

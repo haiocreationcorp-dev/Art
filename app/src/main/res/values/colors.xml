@@ -1,3 +1,4 @@
 <resources>
     <color name="canvas_background">#FFF8E1</color>
+    <color name="splash_yellow">#FCE302</color>
 </resources>

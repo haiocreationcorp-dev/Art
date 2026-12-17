@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Shown by the OS as the window background the instant the icon is tapped, before Compose draws. -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:drawable="@color/splash_yellow" />
+    <item>
+        <bitmap
+            android:src="@drawable/splash_logo_window"
+            android:gravity="center" />
+    </item>
+</layer-list>

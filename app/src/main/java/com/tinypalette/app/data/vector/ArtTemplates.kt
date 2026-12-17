@@ -5,9 +5,10 @@ import kotlin.math.cos
 import kotlin.math.sin
 
 /**
- * 27 hand-authored vector colouring pictures (1000 x 750 art units).
+ * Hand-authored vector colouring pictures (1000 x 750 art units).
  * Shapes are drawn in painter's order: later shapes hide earlier ones, which keeps every
  * picture made of clean, closed, individually colourable regions.
+ * Levels whose artwork is not yet ready use the shared "placeholder" template.
  */
 object ArtTemplates {
 
@@ -18,7 +19,8 @@ object ArtTemplates {
             sunflower(), rose(), cactus(), oak(), strawberry(),
             butterfly(), bee(), ladybug(), snail(),
             kitten(), puppy(), unicorn(),
-            rocket(), planet(), ufo(), robot()
+            rocket(), planet(), ufo(), robot(),
+            placeholder()
         ).associateBy { it.id }
     }
 
@@ -494,5 +496,45 @@ object ArtTemplates {
         stroke { m(500, 130); l(500, 78) }
         circle(500, 58, 24)
         sparkles(130, 150, 30, 870, 140, 26, 120, 660, 22, 880, 650, 28)
+    }
+
+    // ---- Placeholder (used for levels whose artwork is not yet ready) ----------------------
+
+    private fun placeholder() = art("placeholder") {
+        // Sky / background band
+        poly(0, 0, 1000, 0, 1000, 420, 0, 420)
+        // Ground band
+        poly(0, 420, 1000, 420, 1000, 750, 0, 750)
+        // Big cloud left
+        oval(200, 160, 130, 70)
+        oval(140, 190, 90, 60)
+        oval(265, 190, 90, 60)
+        // Big cloud right
+        oval(800, 130, 120, 65)
+        oval(740, 160, 85, 55)
+        oval(860, 155, 85, 55)
+        // Sun
+        star(820, 100, 70, 40, 8)
+        // Friendly creature body
+        oval(500, 390, 155, 140)
+        // Head
+        oval(500, 250, 120, 110)
+        // Ears
+        oval(400, 165, 38, 55)
+        oval(600, 165, 38, 55)
+        // Eyes
+        eye(455, 235, 22)
+        eye(545, 235, 22)
+        // Nose + smile
+        oval(500, 268, 18, 13)
+        smile(500, 295, 80, 20)
+        // Paws
+        oval(380, 490, 50, 35)
+        oval(620, 490, 50, 35)
+        // Feet
+        oval(455, 520, 45, 28)
+        oval(545, 520, 45, 28)
+        // Sparkle decorations
+        sparkles(150, 580, 28, 850, 580, 28, 180, 350, 24, 820, 360, 24)
     }
 }

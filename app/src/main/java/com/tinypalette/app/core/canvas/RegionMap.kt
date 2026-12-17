@@ -14,13 +14,14 @@ class RegionMap(
     val insidePixelCount: Int
 ) {
     /**
-     * Picture region id at a point (> 0), or 0 when there is none. A tap on an outline snaps to the
-     * nearest picture region within [radius]; the background outside the picture never counts.
+     * Region id at a point: > 0 for a picture region, < 0 for the background around the picture
+     * (both are fillable), or 0 when the point is on an outline. A tap on an outline snaps to the
+     * nearest picture region within [radius] so children don't accidentally recolour the background.
      */
     fun regionAt(x: Int, y: Int, radius: Int = 6): Int {
         if (x !in 0 until width || y !in 0 until height) return 0
         val direct = labels[y * width + x]
-        if (direct != 0) return if (direct > 0) direct else 0
+        if (direct != 0) return direct
         var best = 0
         var bestDist = Int.MAX_VALUE
         for (dy in -radius..radius) {
@@ -43,7 +44,7 @@ class RegionMap(
      * remains under anti-aliased lines) into [target].
      */
     fun paintRegion(target: IntArray, id: Int, color: Int): Boolean {
-        if (id <= 0) return false
+        if (id == 0) return false
         var changed = false
         val w = width
         val h = height

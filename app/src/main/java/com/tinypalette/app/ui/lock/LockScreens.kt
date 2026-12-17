@@ -99,23 +99,48 @@ fun RestScreen(remainingMs: Long, onGrownUp: () -> Unit) {
 
 /** Celebration shown after the result card when a world's pet is earned (SPEC P-3). */
 @Composable
-fun NewPetOverlay(pet: PetType, onThanks: () -> Unit) {
+fun NewPetOverlay(pet: PetType, onThanks: () -> Unit, onSeeInPetCorner: () -> Unit = onThanks) {
     val clock = rememberClock()
-    Box(Modifier.fillMaxSize().background(Color(0xCC000000)).blockTouches(), contentAlignment = Alignment.Center) {
+    Box(
+        Modifier.fillMaxSize().background(Color(0xCC000000)).blockTouches(),
+        contentAlignment = Alignment.Center
+    ) {
         Column(
-            Modifier.background(Color(0xFFFFF8E1), RoundedCornerShape(32.dp)).padding(horizontal = 56.dp, vertical = 28.dp),
-            horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)
+            Modifier
+                .background(Color(0xFFFFF8E1), RoundedCornerShape(32.dp))
+                .padding(horizontal = 36.dp, vertical = 20.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            Text("New friend!", fontSize = 40.sp, fontWeight = FontWeight.Black, color = Color(0xFFE65100))
+            Text("You've unlocked a pet!", fontSize = 30.sp, fontWeight = FontWeight.Black, color = Color(0xFFE65100))
             Box(Modifier.graphicsLayer { val s = 1f + 0.05f * sin(clock() * 5f); scaleX = s; scaleY = s }) {
-                PetArt(pet, Modifier.size(240.dp), alive = true)
+                PetArt(pet, Modifier.size(170.dp), alive = true)
             }
-            Text("${pet.petName} the ${pet.name.lowercase()} wants to stay with you!", fontSize = 22.sp, color = Color(0xFF5D4037))
-            Row(Modifier.padding(top = 6.dp)) {
+            Text(
+                "${pet.petName} wants to stay with you!",
+                fontSize = 18.sp, color = Color(0xFF5D4037),
+                textAlign = androidx.compose.ui.text.style.TextAlign.Center
+            )
+            androidx.compose.foundation.layout.Row(
+                modifier = Modifier.padding(top = 6.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
                 Box(
-                    Modifier.bouncyClickable(onClick = onThanks).background(Color(0xFF43A047), RoundedCornerShape(22.dp))
-                        .padding(horizontal = 30.dp, vertical = 14.dp)
-                ) { Text("Yay!", color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Black) }
+                    Modifier
+                        .bouncyClickable(onClick = onThanks)
+                        .background(Color(0xFF90A4AE), RoundedCornerShape(22.dp))
+                        .padding(horizontal = 24.dp, vertical = 12.dp)
+                ) {
+                    Text("Yay!", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Black)
+                }
+                Box(
+                    Modifier
+                        .bouncyClickable(onClick = onSeeInPetCorner)
+                        .background(Color(0xFF43A047), RoundedCornerShape(22.dp))
+                        .padding(horizontal = 24.dp, vertical = 12.dp)
+                ) {
+                    Text("See in Pet Corner", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Black)
+                }
             }
         }
     }

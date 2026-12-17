@@ -114,7 +114,8 @@ enum class Sfx(val seconds: Double, val peak: Double) {
     TAP(0.12, 0.35), PENCIL(0.1, 0.3), CRAYON(0.14, 0.35), MARKER(0.14, 0.3), BRUSH(0.26, 0.35),
     STAMP(0.2, 0.7), BUCKET(0.8, 0.7), ERASER(0.22, 0.3), CHEER(1.1, 0.7),
     SPARKLE_1(0.5, 0.45), SPARKLE_2(0.5, 0.45), SPARKLE_3(0.5, 0.45), SPARKLE_4(0.5, 0.45), SPARKLE_5(0.5, 0.45),
-    BARK(0.55, 0.8), MEOW(0.7, 0.7), TWEET(0.55, 0.6), SQUEAK(0.3, 0.6), BUBBLE(0.55, 0.7), BOOP(0.7, 0.6);
+    BARK(0.55, 0.8), MEOW(0.7, 0.7), TWEET(0.55, 0.6), SQUEAK(0.3, 0.6), BUBBLE(0.55, 0.7), BOOP(0.7, 0.6),
+    SELECT(0.38, 0.65);
 
     companion object {
         val SPARKLES = listOf(SPARKLE_1, SPARKLE_2, SPARKLE_3, SPARKLE_4, SPARKLE_5)
@@ -183,6 +184,11 @@ object SfxSynth {
                     700.0 + 320.0 * sin(2 * PI * 3 * x)
                 }
                 m.tone(0.4, 0.12, 1250.0, tau = 0.08)
+            }
+            // Cheerful rising two-note chime: C5→E5 then G5→C6, bell timbre
+            Sfx.SELECT -> {
+                m.tone(0.0,  0.20, 523.3, 659.3, gain = 1.0, attack = 0.004, tau = 0.14, partials = BELL)
+                m.tone(0.14, 0.24, 784.0, 1046.5, gain = 0.80, attack = 0.004, tau = 0.16, partials = BELL)
             }
         }
         return m.pcm(sfx.peak)

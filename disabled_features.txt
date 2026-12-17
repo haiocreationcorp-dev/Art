@@ -1,0 +1,19 @@
+DISABLED FEATURES — DEVELOPMENT PHASE
+======================================
+These features are intentionally turned OFF during development.
+RE-ENABLE all of them before the production release.
+
+----------------------------------------------
+1. CHARGING LOCK SCREEN
+   File: app/src/main/java/com/tinypalette/app/MainActivity.kt
+   Line: if (isCharging) ChargingScreen()
+   Status: COMMENTED OUT
+   Reason: Blocks testing when phone is plugged in during development.
+   To re-enable: Uncomment the line above.
+
+----------------------------------------------
+NOTES:
+- All other features are active including session timer and parent gate.
+- Demo mode (all levels open) is also still ON — see suggestions.txt item #1.
+
+======================================

@@ -23,12 +23,8 @@ class AppPrefs(context: Context) : SessionStorage, PetStorage {
             .apply()
     }
 
-    override fun loadEarned(): Set<String> {
-        val stored = prefs.getStringSet("pets_earned", null)
-        if (stored != null) return stored.toSet()
-        // Demo/Testing mode: default to unlocking all pets
-        return com.tinypalette.app.data.pets.PetType.entries.map { it.name }.toSet()
-    }
+    override fun loadEarned(): Set<String> =
+        prefs.getStringSet("pets_earned", null)?.toSet() ?: emptySet()
     override fun saveEarned(names: Set<String>) { prefs.edit().putStringSet("pets_earned", names).apply() }
     override fun loadBuddy(): String? = prefs.getString("pet_buddy", null)
     override fun saveBuddy(name: String?) { prefs.edit().putString("pet_buddy", name).apply() }
@@ -38,4 +34,16 @@ class AppPrefs(context: Context) : SessionStorage, PetStorage {
 
     fun loadResume(): String? = prefs.getString("resume", null)
     fun saveResume(target: ResumeTarget) { prefs.edit().putString("resume", ResumeCodec.encode(target)).apply() }
+
+    /** Up to 4 user-mixed custom colours (ARGB ints), kept newest-last. */
+    fun loadCustomColors(): List<Int> =
+        prefs.getString("custom_colors", null)
+            ?.split(",")?.mapNotNull { it.toIntOrNull() }?.takeLast(4) ?: emptyList()
+    fun saveCustomColors(colors: List<Int>) {
+        prefs.edit().putString("custom_colors", colors.takeLast(4).joinToString(",")).apply()
+    }
+
+    /** Hurdle Hop best score per pet (keyed by [com.tinypalette.app.data.pets.PetType.name]). */
+    fun loadBestScore(petName: String): Int = prefs.getInt("hop_best_$petName", 0)
+    fun saveBestScore(petName: String, value: Int) { prefs.edit().putInt("hop_best_$petName", value).apply() }
 }

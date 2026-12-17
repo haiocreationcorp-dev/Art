@@ -22,6 +22,9 @@ android {
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+            // Debug-signed so release builds are installable for local startup testing.
+            // Replace with a real release keystore before publishing to Play.
+            signingConfig = signingConfigs.getByName("debug")
         }
     }
 

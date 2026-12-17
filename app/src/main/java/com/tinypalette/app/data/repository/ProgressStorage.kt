@@ -4,8 +4,9 @@ import android.content.Context
 
 /** Tiny persistence boundary so the progression rules can be unit-tested on the JVM. */
 interface ProgressStorage {
-    fun loadStars(): Map<Int, Int>
-    fun saveStars(levelId: Int, stars: Int)
+    /** Stars keyed by each level's stable, category-scoped [com.tinypalette.app.data.model.Level.key]. */
+    fun loadStars(): Map<String, Int>
+    fun saveStars(key: String, stars: Int)
     fun loadPaper(): Int
     fun savePaper(index: Int)
 }
@@ -14,13 +15,13 @@ interface ProgressStorage {
 class PrefsProgressStorage(context: Context) : ProgressStorage {
     private val prefs = context.applicationContext.getSharedPreferences("tinypalette_progress", Context.MODE_PRIVATE)
 
-    override fun loadStars(): Map<Int, Int> =
+    override fun loadStars(): Map<String, Int> =
         prefs.all.entries
             .filter { it.key.startsWith(STAR_PREFIX) && it.value is Int }
-            .associate { it.key.removePrefix(STAR_PREFIX).toInt() to (it.value as Int).coerceIn(0, 3) }
+            .associate { it.key.removePrefix(STAR_PREFIX) to (it.value as Int).coerceIn(0, 3) }
 
-    override fun saveStars(levelId: Int, stars: Int) {
-        prefs.edit().putInt(STAR_PREFIX + levelId, stars).apply()
+    override fun saveStars(key: String, stars: Int) {
+        prefs.edit().putInt(STAR_PREFIX + key, stars).apply()
     }
 
     override fun loadPaper(): Int = prefs.getInt("doodle_paper", 0)

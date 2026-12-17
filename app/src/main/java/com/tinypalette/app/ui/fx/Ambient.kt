@@ -44,12 +44,26 @@ fun AmbientScene(world: WorldType, modifier: Modifier = Modifier) {
         val t = clock()
         drawRect(Brush.verticalGradient(world.sky))
         when (world) {
-            WorldType.SAFARI -> { sun(t); clouds(t, 4, path); hills(t, 0xFF7CB342, 0xFF558B2F); grass(t, path); birds(t, 3, path) }
-            WorldType.SKY -> { clouds(t, 6, path); birds(t, 6, path); balloons(t) }
-            WorldType.GARDEN -> { clouds(t, 3, path); hills(t, 0xFFA5D6A7, 0xFF81C784); petals(t, 16, path) }
-            WorldType.CRITTERS -> { stars(t, 18); fireflies(t, 16); hills(t, 0xFF1B5E20, 0xFF0D3B12) }
-            WorldType.CHIBI -> floaters(t, 18, path)
-            WorldType.COSMIC -> { stars(t, 24); shootingStar(t); planetGlow(t) }
+            WorldType.SAFARI    -> { sun(t); clouds(t, 4, path); hills(t, 0xFF7CB342, 0xFF558B2F); grass(t, path); birds(t, 3, path) }
+            WorldType.SKY       -> { clouds(t, 6, path); birds(t, 6, path); balloons(t) }
+            WorldType.OCEAN     -> { clouds(t, 3, path); hills(t, 0xFF006064, 0xFF004D40); fireflies(t, 10) }
+            WorldType.CRITTERS  -> { stars(t, 18); fireflies(t, 16); hills(t, 0xFF1B5E20, 0xFF0D3B12) }
+            WorldType.GARDEN    -> { clouds(t, 3, path); hills(t, 0xFFA5D6A7, 0xFF81C784); petals(t, 16, path) }
+            WorldType.FRUITY    -> { sun(t); clouds(t, 3, path); hills(t, 0xFF8BC34A, 0xFF558B2F); petals(t, 10, path) }
+            WorldType.KITCHEN   -> { sun(t); clouds(t, 4, path); hills(t, 0xFFFFCC80, 0xFFFFA726) }
+            WorldType.NATURE    -> { clouds(t, 5, path); hills(t, 0xFF33691E, 0xFF1B5E20); birds(t, 4, path) }
+            WorldType.CHIBI     -> floaters(t, 18, path)
+            WorldType.FANTASY   -> { stars(t, 14); floaters(t, 10, path); petals(t, 8, path) }
+            WorldType.DINO      -> { sun(t); clouds(t, 3, path); hills(t, 0xFF827717, 0xFF558B2F) }
+            WorldType.COSMIC    -> { stars(t, 24); shootingStar(t); planetGlow(t) }
+            WorldType.WHEELS    -> { clouds(t, 4, path); hills(t, 0xFF90A4AE, 0xFF607D8B) }
+            WorldType.HEROES    -> { sun(t); clouds(t, 5, path); hills(t, 0xFF42A5F5, 0xFF1976D2) }
+            WorldType.WORLD_TRIP-> { clouds(t, 4, path); birds(t, 5, path); hills(t, 0xFF26A69A, 0xFF004D40) }
+            WorldType.FESTIVAL  -> { stars(t, 20); floaters(t, 14, path); petals(t, 12, path) }
+            WorldType.SPORTS    -> { sun(t); clouds(t, 3, path); hills(t, 0xFF4CAF50, 0xFF2E7D32) }
+            WorldType.TOYS      -> { clouds(t, 4, path); balloons(t); floaters(t, 8, path) }
+            WorldType.PATTERN   -> { stars(t, 16); floaters(t, 12, path) }
+            WorldType.FUTURE    -> { stars(t, 24); shootingStar(t); fireflies(t, 10) }
         }
     }
 }

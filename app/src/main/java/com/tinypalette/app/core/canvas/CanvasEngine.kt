@@ -23,12 +23,13 @@ import kotlin.random.Random
  */
 class CanvasEngine(
     val width: Int = W,
-    val height: Int = H
+    val height: Int = H,
+    historyDepth: Int = HISTORY
 ) {
     companion object {
         const val W = 1280
         const val H = 960
-        const val HISTORY = 8
+        const val HISTORY = 20
         /** Minimum paint share before a doodle/picture counts as "worked on". */
         private const val DOODLE_FILL_TOLERANCE = 150
     }
@@ -36,7 +37,7 @@ class CanvasEngine(
     val colorBitmap: Bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
     private val canvas = Canvas(colorBitmap)
     private val pixels = IntArray(width * height)
-    private val history = SnapshotHistory(width * height, HISTORY)
+    private val history = SnapshotHistory(width * height, historyDepth)
     private val rnd = Random(7)
 
     var art: RasterArt? = null
@@ -59,6 +60,8 @@ class CanvasEngine(
         strokeJoin = Paint.Join.ROUND
     }
     private val dotPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
+    // White "paper-tooth" grain punched over the crayon colour (specks + short streaks).
+    private val grainPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { strokeCap = Paint.Cap.ROUND }
     private val srcPaint = Paint().apply { xfermode = PorterDuffXfermode(PorterDuff.Mode.SRC) }
     private val clearXfer = PorterDuffXfermode(PorterDuff.Mode.CLEAR)
     private val blurCache = HashMap<Int, BlurMaskFilter>()
@@ -78,6 +81,10 @@ class CanvasEngine(
     private var stamping = false
     private var strokeActive = false
     private var strokeChanged = false
+    // Crayon centre-line, recorded during the stroke; its grain is laid down in one final pass at
+    // [end] so later segments' solid bases can never paint over it (see [paintCrayonTexture]).
+    private val crayonX = ArrayList<Float>()
+    private val crayonY = ArrayList<Float>()
 
     fun setArt(raster: RasterArt?) {
         art = raster
@@ -104,6 +111,7 @@ class CanvasEngine(
         stamping = false
         strokeActive = false
         strokeChanged = false
+        crayonX.clear(); crayonY.clear()
 
         if (tool == ToolType.BUCKET_FILL) return bucket(x, y, color)
 
@@ -122,6 +130,7 @@ class CanvasEngine(
             }
             else -> dot(x, y)
         }
+        if (tool == ToolType.CRAYON) recordCrayonPoint(x, y)
         bump()
         historyVersion++
         return true
@@ -147,6 +156,7 @@ class CanvasEngine(
         segment.moveTo(midX, midY)
         segment.quadTo(lastX, lastY, mx, my)
         paintSegment(segment, midX, midY, mx, my)
+        if (tool == ToolType.CRAYON) recordCrayonPoint(x, y)
         midX = mx; midY = my
         lastX = x; lastY = y
         bump()
@@ -159,9 +169,32 @@ class CanvasEngine(
             segment.moveTo(midX, midY)
             segment.lineTo(lastX, lastY)
             paintSegment(segment, midX, midY, lastX, lastY)
-            bump()
         }
+        // Lay the crayon grain over the whole finished stroke, after every solid base is down, so
+        // nothing can paint over it (this is why the texture now covers the whole line, not just the
+        // last bit).
+        if (tool == ToolType.CRAYON) {
+            recordCrayonPoint(lastX, lastY)
+            paintCrayonTexture()
+        }
+        bump()
         strokeActive = false
+    }
+
+    /**
+     * Aborts the in-progress stroke and restores the canvas to just before it began (used when a
+     * second finger lands to start a pinch-zoom). [pixels] still holds the pre-stroke snapshot taken
+     * in [begin], since brush/stamp/sparkle strokes draw straight onto the bitmap, never into it.
+     */
+    fun cancelStroke() {
+        if (!strokeActive) return
+        colorBitmap.setPixels(pixels, 0, width, 0, 0, width, height)
+        history.dropLast()
+        strokeActive = false
+        strokeChanged = false
+        crayonX.clear(); crayonY.clear()
+        bump()
+        historyVersion++
     }
 
     // ---- brushes ----------------------------------------------------------------------------
@@ -175,7 +208,7 @@ class CanvasEngine(
         p.strokeWidth = width
         when (tool) {
             ToolType.PENCIL -> p.strokeWidth = (size * 0.4f).coerceAtLeast(3f)
-            ToolType.CRAYON -> p.strokeWidth = size * 0.9f
+            ToolType.CRAYON -> p.strokeWidth = size * 0.98f
             ToolType.BRUSH -> {
                 p.strokeWidth = size
                 p.maskFilter = blurCache.getOrPut((size * 10).toInt()) { BlurMaskFilter(size * 0.22f, BlurMaskFilter.Blur.NORMAL) }
@@ -216,9 +249,69 @@ class CanvasEngine(
         val n = (dist / 3f).toInt() + 1
         when (tool) {
             ToolType.PENCIL -> sprinkle(x0, y0, x1, y1, n, size * 0.34f, 1.1f, 150, color)
-            ToolType.CRAYON -> sprinkle(x0, y0, x1, y1, n * 2, size * 0.58f, 2.4f, 255, color)
+            // Crayon grain is NOT applied here (per segment) — it is laid down in one pass at the
+            // end of the stroke, see [paintCrayonTexture].
             ToolType.SPARKLE -> sprinkle(x0, y0, x1, y1, (n / 2) + 1, size * 0.7f, 2.6f, 235, Color.WHITE)
             else -> Unit
+        }
+    }
+
+    /** Record a crayon centre-line point, resampled to a minimum spacing so the final grain fill
+     *  stays an even density no matter how fast or slow the stroke was drawn. */
+    private fun recordCrayonPoint(x: Float, y: Float) {
+        if (crayonX.isEmpty()) { crayonX.add(x); crayonY.add(y); return }
+        val lx = crayonX[crayonX.size - 1]; val ly = crayonY[crayonY.size - 1]
+        if (hypot(x - lx, y - ly) >= (size * 0.18f).coerceAtLeast(3f)) { crayonX.add(x); crayonY.add(y) }
+    }
+
+    /** Lay the white paper-tooth grain over the whole finished crayon stroke, once, after all the
+     *  solid colour is down — so later segments can't paint over it. */
+    private fun paintCrayonTexture() {
+        val pts = crayonX.size
+        if (pts >= 2) {
+            for (i in 0 until pts - 1) crayonGrain(crayonX[i], crayonY[i], crayonX[i + 1], crayonY[i + 1])
+        } else if (pts == 1) {
+            crayonGrain(crayonX[0], crayonY[0], crayonX[0], crayonY[0])
+        }
+        crayonX.clear(); crayonY.clear()
+    }
+
+    /**
+     * Crayon texture = a solid colour line (drawn by [paintSegment]) with dense white "paper-tooth"
+     * grain punched over the INSIDE of it — a scatter of fine specks and short streaks aligned to
+     * the stroke, like wax skipping over toothy paper. The grain count tracks the segment area so
+     * the texture stays even at every brush size and drawing speed, and it stays within the line so
+     * the outer edge isn't fuzzy.
+     */
+    private fun crayonGrain(x0: Float, y0: Float, x1: Float, y1: Float) {
+        val half = size * 0.46f               // crayon half-width is ≈ size*0.49, so grain stays in
+        val dx = x1 - x0; val dy = y1 - y0
+        val len = hypot(dx, dy)
+        val ux: Float; val uy: Float          // unit vector along the stroke
+        val nx: Float; val ny: Float          // unit vector across the stroke
+        if (len > 0.001f) { ux = dx / len; uy = dy / len; nx = -uy; ny = ux }
+        else { ux = 1f; uy = 0f; nx = 0f; ny = 1f }
+        // White grain tuned so the paper shows through on ~10% of the stroke while the colour keeps
+        // ~90% — evenly spread (count tracks the segment's area so density stays constant).
+        val n = (len.coerceAtLeast(1.5f) * (half * 2f) * 0.022f).toInt().coerceIn(1, 1400)
+        for (i in 0 until n) {
+            val t = rnd.nextFloat()
+            val across = (rnd.nextFloat() * 2f - 1f) * half
+            val cx = x0 + dx * t + nx * across
+            val cy = y0 + dy * t + ny * across
+            grainPaint.color = Color.WHITE
+            grainPaint.alpha = 200 + rnd.nextInt(56)    // 200..255 : paper clearly showing through
+            if (rnd.nextFloat() < 0.5f) {
+                // Short directional streak — the characteristic crayon "skip".
+                grainPaint.style = Paint.Style.STROKE
+                grainPaint.strokeWidth = 0.6f + rnd.nextFloat() * 1.1f
+                val sl = 2f + rnd.nextFloat() * 7f
+                canvas.drawLine(cx - ux * sl * 0.5f, cy - uy * sl * 0.5f, cx + ux * sl * 0.5f, cy + uy * sl * 0.5f, grainPaint)
+            } else {
+                grainPaint.style = Paint.Style.FILL
+                val r = 0.5f + rnd.nextFloat() * 1.2f
+                canvas.drawCircle(cx, cy, r, grainPaint)
+            }
         }
     }
 
@@ -285,6 +378,18 @@ class CanvasEngine(
         colorBitmap.getPixels(pixels, 0, width, 0, 0, width, height)
         history.record(pixels)
         colorBitmap.eraseColor(Color.TRANSPARENT)
+        bump()
+        historyVersion++
+    }
+
+    /**
+     * Swaps this engine to a fresh, unpainted picture: wipes the colour layer and drops undo history
+     * WITHOUT recording an undo step. Used when paging to a picture that has no saved progress while
+     * reusing one long-lived engine (so the canvas changes without a full rebuild).
+     */
+    fun wipe() {
+        colorBitmap.eraseColor(Color.TRANSPARENT)
+        history.clear()
         bump()
         historyVersion++
     }

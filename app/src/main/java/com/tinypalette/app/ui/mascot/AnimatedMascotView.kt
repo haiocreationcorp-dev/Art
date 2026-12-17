@@ -20,8 +20,10 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.Dp
@@ -227,24 +229,52 @@ fun PeekingKittenMascot(state: MascotState, modifier: Modifier = Modifier, sizeD
     }
 }
 
-/** Tiny decorative critters that bob on the map (staggered by [phase]). */
+/** Tiny decorative critters that bob on the map (staggered by [phase]). Filled stars are drawn as
+ *  glossy 3D gold medals — a drop shadow, a bright-to-deep gradient and a specular highlight. */
 @Composable
-fun BobbingStar(modifier: Modifier = Modifier, phase: Float = 0f, filled: Boolean, sizeDp: Dp = 26.dp) {
+fun BobbingStar(modifier: Modifier = Modifier, phase: Float = 0f, filled: Boolean, sizeDp: Dp = 26.dp, outline: Color? = null) {
     val clock = rememberClock()
     Canvas(modifier.size(sizeDp)) {
         val t = clock()
         val s = if (filled) 1f + 0.12f * sin(t * 3f + phase) else 1f
         val r = size.width / 2f * s
         val c = Offset(size.width / 2f, size.height / 2f)
-        val p = Path()
-        for (i in 0 until 10) {
-            val rad = if (i % 2 == 0) r else r * 0.46f
-            val a = (-90f + i * 36f) * PI.toFloat() / 180f
-            if (i == 0) p.moveTo(c.x + rad * cos(a), c.y + rad * sin(a)) else p.lineTo(c.x + rad * cos(a), c.y + rad * sin(a))
+        fun star(radius: Float, cx: Float, cy: Float): Path {
+            val p = Path()
+            for (i in 0 until 10) {
+                val rad = if (i % 2 == 0) radius else radius * 0.46f
+                val a = (-90f + i * 36f) * PI.toFloat() / 180f
+                if (i == 0) p.moveTo(cx + rad * cos(a), cy + rad * sin(a)) else p.lineTo(cx + rad * cos(a), cy + rad * sin(a))
+            }
+            p.close(); return p
         }
-        p.close()
-        drawPath(p, if (filled) Color(0xFFFFC107) else Color(0x55FFFFFF))
-        drawPath(p, if (filled) Color(0xFFFF8F00) else Color(0x88FFFFFF), style = Stroke(2.5f))
+        val body = star(r, c.x, c.y)
+        if (filled) {
+            // Raised look without any offset: a concentric amber rim, a vertical gold gradient, and
+            // a soft sheen clipped to a centred inner star (brightest at the top, fading down).
+            drawPath(star(r * 1.05f, c.x, c.y), Color(0xFFE65100))
+            drawPath(
+                body,
+                Brush.verticalGradient(
+                    listOf(Color(0xFFFFF59D), Color(0xFFFFD54F), Color(0xFFFFB300), Color(0xFFFF8F00)),
+                    startY = c.y - r, endY = c.y + r
+                )
+            )
+            clipPath(star(r * 0.72f, c.x, c.y)) {
+                drawRect(
+                    Brush.verticalGradient(
+                        0f to Color.White.copy(alpha = 0.6f),
+                        0.65f to Color.White.copy(alpha = 0f),
+                        startY = c.y - r * 0.72f, endY = c.y + r * 0.72f
+                    )
+                )
+            }
+            // Optional dark border so the gold star stays visible on a light (e.g. yellow) background.
+            outline?.let { drawPath(star(r * 1.05f, c.x, c.y), it, style = Stroke(size.width * 0.035f, join = StrokeJoin.Round)) }
+        } else {
+            drawPath(body, Color(0x40FFFFFF))
+            drawPath(body, Color(0x88FFFFFF), style = Stroke(size.width * 0.08f))
+        }
     }
 }
 

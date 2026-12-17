@@ -16,7 +16,13 @@ class LevelRepository(
     val levels: List<Level> = LevelCatalog.levels,
     val unlockAllForDemo: Boolean = false
 ) {
-    private val _stars = MutableStateFlow(storage.loadStars())
+    // Persisted stars live under each level's stable [Level.key]; we project them onto the runtime
+    // [Level.id] handle so the rest of the app can keep addressing levels by id in memory.
+    private val _stars = MutableStateFlow(
+        storage.loadStars().let { byKey ->
+            levels.mapNotNull { lvl -> byKey[lvl.key]?.let { lvl.id to it } }.toMap()
+        }
+    )
     val stars: StateFlow<Map<Int, Int>> = _stars
 
     fun starsOf(levelId: Int): Int = _stars.value[levelId] ?: 0
@@ -42,8 +48,9 @@ class LevelRepository(
     /** Records a result; returns true when it improved the best score. */
     fun complete(levelId: Int, stars: Int): Boolean {
         val s = stars.coerceIn(0, 3)
-        if (levelById(levelId) == null || s <= starsOf(levelId)) return false
-        storage.saveStars(levelId, s)
+        val level = levelById(levelId) ?: return false
+        if (s <= starsOf(levelId)) return false
+        storage.saveStars(level.key, s)
         _stars.value = _stars.value + (levelId to s)
         return true
     }
@@ -56,6 +63,22 @@ class LevelRepository(
 
     fun previousOf(levelId: Int): Level? =
         levels.firstOrNull { it.id == levelId - 1 }?.takeIf { isLevelUnlocked(it.id) }
+
+    /** The unlocked picture after [levelId] in the SAME world (page navigation never leaves a world). */
+    fun nextUnlockedInWorld(levelId: Int): Level? {
+        val cur = levelById(levelId) ?: return null
+        val inWorld = levelsIn(cur.world)
+        val idx = inWorld.indexOfFirst { it.id == levelId }
+        return inWorld.getOrNull(idx + 1)?.takeIf { isLevelUnlocked(it.id) }
+    }
+
+    /** The unlocked picture before [levelId] in the SAME world, if any. */
+    fun previousInWorld(levelId: Int): Level? {
+        val cur = levelById(levelId) ?: return null
+        val inWorld = levelsIn(cur.world)
+        val idx = inWorld.indexOfFirst { it.id == levelId }
+        return inWorld.getOrNull(idx - 1)?.takeIf { isLevelUnlocked(it.id) }
+    }
 
     /** First open picture that has no stars yet (the one the map should highlight). */
     fun nextToPlay(world: WorldType): Level? =

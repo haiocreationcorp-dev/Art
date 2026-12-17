@@ -2,14 +2,12 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
-    <!-- Tablet only: touchscreen required, no phone-size screens (SPEC T-1). -->
     <uses-feature android:name="android.hardware.touchscreen" android:required="true" />
     <supports-screens
-        android:smallScreens="false"
-        android:normalScreens="false"
+        android:smallScreens="true"
+        android:normalScreens="true"
         android:largeScreens="true"
-        android:xlargeScreens="true"
-        android:requiresSmallestWidthDp="600" />
+        android:xlargeScreens="true" />
 
     <!-- Zero internet (SPEC O-1): nothing is requested, and any library that tries is removed. -->
     <uses-permission android:name="android.permission.INTERNET" tools:node="remove" />
@@ -38,7 +36,7 @@
             android:launchMode="singleTask"
             android:resizeableActivity="false"
             android:lockTaskMode="if_whitelisted"
-            android:theme="@style/Theme.TinyPalette">
+            android:theme="@style/Theme.TinyPalette.Splash">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />

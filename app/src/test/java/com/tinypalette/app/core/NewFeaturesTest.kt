@@ -135,9 +135,13 @@ class PetsTest {
     private fun finish(world: WorldType, except: Int = -1) =
         levels.filter { it.world == world && it.id != except }.forEach { stars[it.id] = 1 }
 
-    @Test fun oneUniquePetPerWorld() {
-        assertEquals(WorldType.entries.toSet(), PetType.entries.map { it.world }.toSet())
-        assertEquals(WorldType.entries.size, PetType.entries.size)
+    @Test fun oneUniquePetPerPlayableWorld() {
+        val petWorlds = PetType.entries.map { it.world }
+        // each pet has its own distinct world
+        assertEquals(petWorlds.size, petWorlds.toSet().size)
+        // a pet exists for exactly the worlds that have pictures (none for an empty world)
+        val worldsWithPictures = LevelCatalog.levels.map { it.world }.toSet()
+        assertEquals(worldsWithPictures, petWorlds.toSet())
     }
 
     @Test fun petNeedsEveryPictureOfItsWorld() {

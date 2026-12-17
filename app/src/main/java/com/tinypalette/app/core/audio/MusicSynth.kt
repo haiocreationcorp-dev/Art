@@ -73,12 +73,26 @@ object MusicSynth {
     private const val COSMIC_CHORDS = "C Em F G  Am Em F C"
 
     private fun songFor(world: WorldType) = when (world) {
-        WorldType.SAFARI -> Song(112, 0, SAFARI_TUNE, SAFARI_CHORDS, MARIMBA, 0.30, Style.SAFARI_JUNGLE, 11)
-        WorldType.SKY -> Song(94, 2, SKY_TUNE, SKY_CHORDS, FLUTE, 0.50, Style.SKY_BREEZE, 22)
-        WorldType.GARDEN -> Song(84, 0, GARDEN_TUNE, GARDEN_CHORDS, MUSIC_BOX, 0.65, Style.GARDEN_MUSIC_BOX, 33)
-        WorldType.CRITTERS -> Song(96, 0, CRITTERS_TUNE, CRITTERS_CHORDS, PIZZICATO, 0.22, Style.CRITTERS_TIPTOE, 44)
-        WorldType.CHIBI -> Song(128, 5, CHIBI_TUNE, CHIBI_CHORDS, KAWAII_LEAD, 0.25, Style.CHIBI_KAWAII, 55)
-        WorldType.COSMIC -> Song(72, 2, COSMIC_TUNE, COSMIC_CHORDS, SPACE_BELL, 0.90, Style.COSMIC_DREAM, 66)
+        WorldType.SAFARI     -> Song(112, 0, SAFARI_TUNE,   SAFARI_CHORDS,   MARIMBA,      0.30, Style.SAFARI_JUNGLE,    11)
+        WorldType.SKY        -> Song(94,  2, SKY_TUNE,      SKY_CHORDS,      FLUTE,        0.50, Style.SKY_BREEZE,       22)
+        WorldType.OCEAN      -> Song(84,  2, SKY_TUNE,      SKY_CHORDS,      FLUTE,        0.70, Style.SKY_BREEZE,       77)
+        WorldType.CRITTERS   -> Song(96,  0, CRITTERS_TUNE, CRITTERS_CHORDS, PIZZICATO,    0.22, Style.CRITTERS_TIPTOE,  44)
+        WorldType.GARDEN     -> Song(84,  0, GARDEN_TUNE,   GARDEN_CHORDS,   MUSIC_BOX,    0.65, Style.GARDEN_MUSIC_BOX, 33)
+        WorldType.FRUITY     -> Song(104, 5, CHIBI_TUNE,    CHIBI_CHORDS,    KAWAII_LEAD,  0.28, Style.CHIBI_KAWAII,     88)
+        WorldType.KITCHEN    -> Song(96,  0, GARDEN_TUNE,   GARDEN_CHORDS,   MUSIC_BOX,    0.55, Style.GARDEN_MUSIC_BOX, 99)
+        WorldType.NATURE     -> Song(80,  0, GARDEN_TUNE,   GARDEN_CHORDS,   FLUTE,        0.60, Style.GARDEN_MUSIC_BOX, 101)
+        WorldType.CHIBI      -> Song(128, 5, CHIBI_TUNE,    CHIBI_CHORDS,    KAWAII_LEAD,  0.25, Style.CHIBI_KAWAII,     55)
+        WorldType.FANTASY    -> Song(88,  2, GARDEN_TUNE,   GARDEN_CHORDS,   MUSIC_BOX,    0.75, Style.GARDEN_MUSIC_BOX, 102)
+        WorldType.DINO       -> Song(100, 0, SAFARI_TUNE,   SAFARI_CHORDS,   MARIMBA,      0.35, Style.SAFARI_JUNGLE,    103)
+        WorldType.COSMIC     -> Song(72,  2, COSMIC_TUNE,   COSMIC_CHORDS,   SPACE_BELL,   0.90, Style.COSMIC_DREAM,     66)
+        WorldType.WHEELS     -> Song(116, 0, SAFARI_TUNE,   SAFARI_CHORDS,   PIZZICATO,    0.20, Style.SAFARI_JUNGLE,    104)
+        WorldType.HEROES     -> Song(108, 5, CHIBI_TUNE,    CHIBI_CHORDS,    KAWAII_LEAD,  0.30, Style.CHIBI_KAWAII,     105)
+        WorldType.WORLD_TRIP -> Song(90,  2, SKY_TUNE,      SKY_CHORDS,      FLUTE,        0.55, Style.SKY_BREEZE,       106)
+        WorldType.FESTIVAL   -> Song(120, 5, CHIBI_TUNE,    CHIBI_CHORDS,    KAWAII_LEAD,  0.22, Style.CHIBI_KAWAII,     107)
+        WorldType.SPORTS     -> Song(130, 0, SAFARI_TUNE,   SAFARI_CHORDS,   MARIMBA,      0.25, Style.SAFARI_JUNGLE,    108)
+        WorldType.TOYS       -> Song(112, 5, CHIBI_TUNE,    CHIBI_CHORDS,    KAWAII_LEAD,  0.28, Style.CHIBI_KAWAII,     109)
+        WorldType.PATTERN    -> Song(96,  2, GARDEN_TUNE,   GARDEN_CHORDS,   MUSIC_BOX,    0.60, Style.GARDEN_MUSIC_BOX, 110)
+        WorldType.FUTURE     -> Song(80,  2, COSMIC_TUNE,   COSMIC_CHORDS,   SPACE_BELL,   0.85, Style.COSMIC_DREAM,     111)
     }
 
     private fun hz(midi: Int) = 440.0 * 2.0.pow((midi - 69) / 12.0)

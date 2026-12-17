@@ -5,4 +5,10 @@
         <item name="android:navigationBarColor">@android:color/transparent</item>
         <item name="android:windowLayoutInDisplayCutoutMode">shortEdges</item>
     </style>
+
+    <!-- Launch theme: the OS paints the toto logo on yellow the moment the icon is tapped,
+         so the splash image shows instantly during cold start before Compose takes over. -->
+    <style name="Theme.TinyPalette.Splash" parent="Theme.TinyPalette">
+        <item name="android:windowBackground">@drawable/splash_window</item>
+    </style>
 </resources>
